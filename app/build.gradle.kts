@@ -11,11 +11,11 @@ val keystoreFile = rootProject.file("keystore.properties")
 val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) } }
 
 android {
-    namespace = "com.pagetoon.app"
+    namespace = "com.leelens.app"
     compileSdk = 36
     defaultConfig {
         // Permanent once published. Change it before the first Play upload if you own a domain.
-        applicationId = "com.pagetoon.app"
+        applicationId = "com.leelens.app"
         minSdk = 29
         targetSdk = 36
         versionCode = 1

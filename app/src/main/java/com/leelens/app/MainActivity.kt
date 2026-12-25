@@ -1,4 +1,4 @@
-package com.pagetoon.app
+package com.leelens.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -6,8 +6,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import com.pagetoon.app.ui.AppRoot
-import com.pagetoon.app.ui.PagetoonTheme
+import com.leelens.app.ui.AppRoot
+import com.leelens.app.ui.LeelensTheme
 
 class MainActivity : ComponentActivity() {
     private val vm: EditorViewModel by viewModels()
@@ -16,7 +16,7 @@ class MainActivity : ComponentActivity() {
         val clear = android.graphics.Color.TRANSPARENT
         enableEdgeToEdge(SystemBarStyle.light(clear, clear), SystemBarStyle.light(clear, clear))
         super.onCreate(savedInstanceState)
-        setContent { PagetoonTheme { AppRoot(vm) } }
+        setContent { LeelensTheme { AppRoot(vm) } }
     }
 
     override fun onStop() {

@@ -1,4 +1,4 @@
-package com.pagetoon.app.ui
+package com.leelens.app.ui
 
 import android.content.ActivityNotFoundException
 import android.net.Uri
@@ -49,8 +49,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pagetoon.app.EditorViewModel
-import com.pagetoon.app.model.MAX_PANELS
+import com.leelens.app.EditorViewModel
+import com.leelens.app.model.MAX_PANELS
 
 @Composable
 fun AppRoot(vm: EditorViewModel) {
@@ -105,7 +105,7 @@ private fun HomeScreen(vm: EditorViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                "Pagetoon", Modifier.padding(top = 92.dp), color = Ink, fontSize = 52.sp,
+                "Leelens", Modifier.padding(top = 92.dp), color = Ink, fontSize = 52.sp,
                 fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, letterSpacing = (-1.5).sp,
             )
             Text(

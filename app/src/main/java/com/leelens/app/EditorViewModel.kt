@@ -1,4 +1,4 @@
-package com.pagetoon.app
+package com.leelens.app
 
 import android.app.Application
 import android.graphics.Bitmap
@@ -11,18 +11,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.pagetoon.app.data.PhotoStore
-import com.pagetoon.app.engine.Adjust
-import com.pagetoon.app.engine.ComicFilter
-import com.pagetoon.app.engine.ComicStyle
-import com.pagetoon.app.model.Bubble
-import com.pagetoon.app.model.BubbleType
-import com.pagetoon.app.model.ComicDoc
-import com.pagetoon.app.model.MAX_PANELS
-import com.pagetoon.app.model.PAGE_WIDTH
-import com.pagetoon.app.model.PageLayout
-import com.pagetoon.app.model.Panel
-import com.pagetoon.app.render.PageRenderer
+import com.leelens.app.data.PhotoStore
+import com.leelens.app.engine.Adjust
+import com.leelens.app.engine.ComicFilter
+import com.leelens.app.engine.ComicStyle
+import com.leelens.app.model.Bubble
+import com.leelens.app.model.BubbleType
+import com.leelens.app.model.ComicDoc
+import com.leelens.app.model.MAX_PANELS
+import com.leelens.app.model.PAGE_WIDTH
+import com.leelens.app.model.PageLayout
+import com.leelens.app.model.Panel
+import com.leelens.app.render.PageRenderer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 class EditorViewModel(app: Application) : AndroidViewModel(app) {
-    private val store: PhotoStore = (app as PagetoonApp).store
+    private val store: PhotoStore = (app as LeelensApp).store
 
     var doc by mutableStateOf(ComicDoc()); private set
     var editing by mutableStateOf(false); private set
@@ -284,7 +284,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private companion object {
-        const val TAG = "Pagetoon"
+        const val TAG = "Leelens"
         const val PREVIEW_EDGE = 1200
         const val EXPORT_WIDTH = 2160
     }

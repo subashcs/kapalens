@@ -1,4 +1,4 @@
-package com.pagetoon.app.ui
+package com.leelens.app.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
@@ -13,7 +13,7 @@ val Yellow = Color(0xFFFFC928)
 
 /** Always light: the app is a sheet of paper, and art is judged against it. */
 @Composable
-fun PagetoonTheme(content: @Composable () -> Unit) = MaterialTheme(
+fun LeelensTheme(content: @Composable () -> Unit) = MaterialTheme(
     colorScheme = lightColorScheme(
         primary = Red, onPrimary = Color.White, primaryContainer = Yellow, onPrimaryContainer = Ink,
         secondary = Ink, onSecondary = Paper, secondaryContainer = Yellow, onSecondaryContainer = Ink,
