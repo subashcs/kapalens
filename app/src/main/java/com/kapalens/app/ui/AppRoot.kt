@@ -5,8 +5,10 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
+import com.kapalens.app.model.BATCH_LIMIT
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -75,6 +78,9 @@ fun AppRoot(vm: EditorViewModel) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     CircularProgressIndicator()
                     Text(label, color = Chalk, fontWeight = FontWeight.Medium)
+                    if (label.startsWith("Saving") || label.startsWith("Preparing")) {
+                        TextButton(vm::cancelExport) { Text("Cancel", color = Chalk) }
+                    }
                 }
             }
         }
@@ -86,6 +92,38 @@ private val SHOWN = listOf(
     PhotoFilter.MATINEE, PhotoFilter.PETAL, PhotoFilter.SEPIA, PhotoFilter.HARBOR,
     PhotoFilter.FADED, PhotoFilter.MIDNIGHT, PhotoFilter.EMBER, PhotoFilter.SILVER,
 )
+
+/** The photos in the current draft, graded the same way as the editor filmstrip. */
+@Composable
+private fun DraftSheet(vm: EditorViewModel, modifier: Modifier) {
+    val thumbs = remember { mutableStateMapOf<String, Bitmap>() }
+    val photos = vm.batch.photos.filter { it.photo != null }
+    photos.forEach { doc ->
+        val name = doc.photo ?: return@forEach
+        LaunchedEffect(name, doc.look, doc.framing) { vm.renderThumb(doc)?.let { thumbs[name] = it } }
+    }
+    val columns = when {
+        photos.size <= 1 -> 1
+        photos.size <= 4 -> 2
+        else -> 3
+    }
+    Column(modifier.clickable(onClick = vm::continueDraft), Arrangement.spacedBy(3.dp)) {
+        photos.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                row.forEach { doc ->
+                    val name = doc.photo
+                    val ratio = if (photos.size == 1) doc.aspect.coerceIn(0.6f, 1.6f) else 1f
+                    Box(Modifier.weight(1f).aspectRatio(ratio).background(Tray)) {
+                        name?.let { thumbs[it] }?.let {
+                            Image(it.asImageBitmap(), "Photo being edited", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        }
+                    }
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
 
 /** One scene printed many ways by the real filters, like a sheet of darkroom test prints. */
 @Composable
@@ -115,7 +153,7 @@ private fun ContactSheet(modifier: Modifier) {
 @Composable
 private fun HomeScreen(vm: EditorViewModel) {
     var confirmNew by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val pick = rememberLauncherForActivityResult(PickVisualMedia()) { if (it != null) vm.open(it) }
+    val pick = rememberLauncherForActivityResult(PickMultipleVisualMedia(BATCH_LIMIT)) { if (it.isNotEmpty()) vm.open(it) }
     var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(TakePicture()) { ok -> if (ok) cameraUri?.let { vm.open(it) } }
 
@@ -125,7 +163,11 @@ private fun HomeScreen(vm: EditorViewModel) {
         Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ContactSheet(Modifier.widthIn(max = 520.dp).fillMaxWidth())
+        if (vm.hasDraft && vm.batch.photos.any { it.photo != null }) {
+            DraftSheet(vm, Modifier.widthIn(max = 520.dp).fillMaxWidth())
+        } else {
+            ContactSheet(Modifier.widthIn(max = 520.dp).fillMaxWidth())
+        }
         Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(horizontal = 22.dp, vertical = 26.dp)) {
             Text("Kapalens", color = Chalk, fontSize = 44.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
             Text(
@@ -138,8 +180,8 @@ private fun HomeScreen(vm: EditorViewModel) {
                 val choose = { start { pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) } }
                 if (vm.hasDraft) {
                     Button(vm::continueDraft, big, shape = shape) { Text("Continue editing", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-                    OutlinedButton(choose, big, shape = shape, border = BorderStroke(1.dp, Edge)) { Text("Choose another photo", color = Chalk, fontSize = 16.sp) }
-                } else Button(choose, big, shape = shape) { Text("Choose a photo", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                    OutlinedButton(choose, big, shape = shape, border = BorderStroke(1.dp, Edge)) { Text("Choose other photos", color = Chalk, fontSize = 16.sp) }
+                } else Button(choose, big, shape = shape) { Text("Choose photos", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
                 OutlinedButton(
                     {
                         start {
@@ -157,7 +199,7 @@ private fun HomeScreen(vm: EditorViewModel) {
         AlertDialog(
             onDismissRequest = { confirmNew = null },
             title = { Text("Start with a new photo?") },
-            text = { Text("It replaces the edit you're working on. Photos saved to your gallery are kept.") },
+            text = { Text("It replaces the photos you're working on. Photos saved to your gallery are kept.") },
             confirmButton = { TextButton({ confirmNew = null; action() }) { Text("Start new") } },
             dismissButton = { TextButton({ confirmNew = null }) { Text("Cancel") } },
         )

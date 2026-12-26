@@ -17,6 +17,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(clear), SystemBarStyle.dark(clear))
         super.onCreate(savedInstanceState)
         setContent { KapalensTheme { AppRoot(vm) } }
+        // Export must stay on screen; leaving the app can stop the remaining photos.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     override fun onStop() {

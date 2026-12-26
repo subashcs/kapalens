@@ -81,12 +81,13 @@ object PhotoAnalyzer {
         val contrast = ((0.68f - span) * 0.55f).coerceIn(-0.20f, 0.30f)
         val highlights = (-metrics.highlightClip * 0.9f).coerceIn(-0.45f, 0f)
         val shadows = (metrics.shadowClip * 0.8f).coerceIn(0f, 0.40f)
-        val warmth = (-metrics.warmthBias * 0.65f).coerceIn(-0.35f, 0.35f)
+        val warmth = (-metrics.warmthBias * 0.65f).coerceIn(-0.35f, 0.35f).let { if (metrics.warmthBias > 0.08f) max(it, 0f) else it }
         val tint = (metrics.tintBias * 0.55f).coerceIn(-0.25f, 0.25f)
         val saturation = ((0.32f - meanSat) * 0.35f).coerceIn(-0.15f, 0.20f)
+        val exposureForScene = if (metrics.meanLuma < 0.32f) exposure.coerceAtMost(0.12f) else exposure
 
         val autoAdjust = Adjust()
-            .with(Adj.EXPOSURE, snapZero(exposure))
+            .with(Adj.EXPOSURE, snapZero(exposureForScene))
             .with(Adj.CONTRAST, snapZero(contrast))
             .with(Adj.HIGHLIGHTS, snapZero(highlights))
             .with(Adj.SHADOWS, snapZero(shadows))

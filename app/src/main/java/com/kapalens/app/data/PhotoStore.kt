@@ -11,24 +11,11 @@ import android.provider.MediaStore
 import android.util.AtomicFile
 import android.util.Size
 import androidx.core.content.FileProvider
-import com.kapalens.app.engine.Adj
-import com.kapalens.app.engine.Adjust
-import com.kapalens.app.engine.Band
-import com.kapalens.app.engine.Blend
-import com.kapalens.app.engine.Channel
-import com.kapalens.app.engine.Effect
-import com.kapalens.app.engine.Hsl
-import com.kapalens.app.engine.Look
-import com.kapalens.app.engine.PhotoFilter
-import com.kapalens.app.engine.Pt
-import com.kapalens.app.model.Crop
+import com.kapalens.app.model.Batch
+import com.kapalens.app.model.Draft
 import com.kapalens.app.model.EditDoc
-import com.kapalens.app.model.Framing
-import com.kapalens.app.model.TextFinish
-import com.kapalens.app.model.TextFont
-import com.kapalens.app.model.TextItem
-import org.json.JSONArray
-import org.json.JSONObject
+import com.kapalens.app.model.decodeDraft
+import com.kapalens.app.model.encodeDraft
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -111,13 +98,20 @@ class PhotoStore(private val context: Context) {
 
     fun shareFile(picture: Bitmap, name: String): Uri = uriFor(File(shared, "photo.jpg").also { write(picture, name, it) })
 
-    fun saveToGallery(picture: Bitmap, name: String): Uri {
+    fun shareFiles(pictures: List<Pair<Bitmap, String>>): List<Uri> {
+        shared.listFiles()?.forEach { if (it.name.startsWith("share_")) it.delete() }
+        return pictures.mapIndexed { i, (picture, name) ->
+            uriFor(File(shared, "share_${i + 1}.jpg").also { write(picture, name, it) })
+        }
+    }
+
+    fun saveToGallery(picture: Bitmap, name: String, index: Int = 1): Uri {
         val resolver = context.contentResolver
         val finished = File(context.cacheDir, "saving.jpg")
         try {
             write(picture, name, finished)
             val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, "Kapalens_${System.currentTimeMillis()}.jpg")
+                put(MediaStore.Images.Media.DISPLAY_NAME, "Kapalens_${System.currentTimeMillis()}_$index.jpg")
                 put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
                 put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Kapalens")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
@@ -137,25 +131,12 @@ class PhotoStore(private val context: Context) {
         }
     }
 
-    @Synchronized fun saveDraft(doc: EditDoc) {
-        val k = doc.look
-        val f = doc.framing
-        val json = JSONObject()
-            .put("photo", doc.photo ?: "").put("aspect", doc.aspect.toDouble()).put("overlay", doc.overlay ?: "")
-            .put("turns", f.turns).put("flip", f.flip).put("crop", floats(f.crop.left, f.crop.top, f.crop.right, f.crop.bottom))
-            .put("filter", k.filter.name).put("strength", k.strength.toDouble())
-            .put("adjust", JSONObject().apply { Adj.entries.forEach { put(it.name, k.adjust[it].toDouble()) } })
-            .put("hsl", JSONArray(k.hsl.map { floats(it.hue, it.sat, it.lum) }))
-            .put("curves", JSONArray(k.curves.map { c -> JSONArray(c.map { floats(it.x, it.y) }) }))
-            .put("effect", k.effect.name).put("effectAmount", k.effectAmount.toDouble())
-            .put("blend", k.blend.name).put("blendAmount", k.blendAmount.toDouble())
-            .put("texts", JSONArray(doc.texts.map {
-                JSONObject().put("id", it.id).put("text", it.text).put("at", floats(it.x, it.y, it.size, it.angle))
-                    .put("color", it.color).put("font", it.font.name).put("finish", it.finish.name)
-            }))
+    @Synchronized fun saveDraft(doc: EditDoc) = saveDraft(Draft(Batch(listOf(doc)), doc.photo, listOfNotNull(doc.photo)))
+
+    @Synchronized fun saveDraft(saved: Draft) {
         val out = draft.startWrite()
         try {
-            out.write(json.toString().toByteArray())
+            out.write(encodeDraft(saved).toByteArray())
             draft.finishWrite(out)
         } catch (e: IOException) {
             draft.failWrite(out)
@@ -164,37 +145,8 @@ class PhotoStore(private val context: Context) {
     }
 
     /** Null when there is no usable draft; a damaged one is treated the same way. */
-    @Synchronized fun loadDraft(): EditDoc? = runCatching {
-        val j = JSONObject(String(draft.readFully()))
-        fun JSONObject.f(k: String) = getDouble(k).toFloat()
-        fun file(k: String) = j.getString(k).takeIf { it.isNotEmpty() && File(folder, it).exists() }
-        val crop = j.getJSONArray("crop")
-        val adjust = j.getJSONObject("adjust")
-        val hsl = j.getJSONArray("hsl")
-        val curves = j.getJSONArray("curves")
-        val texts = j.getJSONArray("texts")
-        EditDoc(
-            photo = file("photo"), aspect = j.f("aspect"), overlay = file("overlay"),
-            framing = Framing(j.getInt("turns"), j.getBoolean("flip"), Crop(crop.f(0), crop.f(1), crop.f(2), crop.f(3))),
-            look = Look(
-                filter = PhotoFilter.valueOf(j.getString("filter")), strength = j.f("strength"),
-                adjust = Adjust(Adj.entries.map { adjust.optDouble(it.name, 0.0).toFloat() }),
-                hsl = List(Band.entries.size) { i -> hsl.getJSONArray(i).let { Hsl(it.f(0), it.f(1), it.f(2)) } },
-                curves = List(Channel.entries.size) { i ->
-                    curves.getJSONArray(i).let { c -> List(c.length()) { p -> c.getJSONArray(p).let { Pt(it.f(0), it.f(1)) } } }
-                },
-                effect = Effect.valueOf(j.getString("effect")), effectAmount = j.f("effectAmount"),
-                blend = Blend.valueOf(j.getString("blend")), blendAmount = j.f("blendAmount"),
-            ),
-            texts = List(texts.length()) { i ->
-                val t = texts.getJSONObject(i)
-                val at = t.getJSONArray("at")
-                TextItem(
-                    t.getLong("id"), t.getString("text"), at.f(0), at.f(1), at.f(2), at.f(3),
-                    t.getInt("color"), TextFont.valueOf(t.getString("font")), TextFinish.valueOf(t.getString("finish")),
-                )
-            },
-        ).takeIf { it.photo != null }
+    @Synchronized fun loadDraft(): Draft? = runCatching {
+        decodeDraft(String(draft.readFully())) { File(folder, it).exists() }
     }.getOrNull()
 
     /** Deletes photo copies that nothing refers to any more. */
@@ -202,6 +154,4 @@ class PhotoStore(private val context: Context) {
         folder.listFiles()?.filter { !it.name.startsWith("edit.json") && it.name !in keep }?.forEach { it.delete() }
     }
 
-    private fun floats(vararg v: Float) = JSONArray(v.map { it.toDouble() })
-    private fun JSONArray.f(i: Int) = getDouble(i).toFloat()
 }

@@ -2,17 +2,31 @@ package com.kapalens.app
 
 import com.kapalens.app.engine.Adj
 import com.kapalens.app.engine.Adjust
+import com.kapalens.app.export.exportBatch
 import com.kapalens.app.engine.Band
 import com.kapalens.app.engine.Blend
+import com.kapalens.app.engine.Clip
 import com.kapalens.app.engine.Effect
+import com.kapalens.app.engine.Histogram
 import com.kapalens.app.engine.Hsl
 import com.kapalens.app.engine.Look
 import com.kapalens.app.engine.PhotoEngine
+import com.kapalens.app.engine.PhotoAnalyzer
 import com.kapalens.app.engine.PhotoFilter
 import com.kapalens.app.engine.Pt
 import com.kapalens.app.engine.STRAIGHT
+import com.kapalens.app.model.BATCH_LIMIT
+import com.kapalens.app.model.Batch
+import com.kapalens.app.model.BatchHistory
 import com.kapalens.app.model.Crop
+import com.kapalens.app.model.Draft
+import com.kapalens.app.model.EditDoc
 import com.kapalens.app.model.Framing
+import com.kapalens.app.model.LookField
+import com.kapalens.app.model.decodeDraft
+import com.kapalens.app.model.encodeDraft
+import com.kapalens.app.model.withColourAndEffectFrom
+import com.kapalens.app.model.withLookField
 import com.kapalens.app.render.FramedRows
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -130,7 +144,7 @@ class EditorTest {
     fun analyzerLiftsUnderexposedImage() {
         val dark = IntArray(64 * 64) { 0xFF202020.toInt() }
         val result = com.kapalens.app.engine.PhotoAnalyzer.analyze(dark)
-        assertTrue("Expected positive exposure lift", result.autoAdjust[Adj.EXPOSURE] > 0.1f)
+        assertTrue("Expected a modest exposure lift that does not flatten a dark photo", result.autoAdjust[Adj.EXPOSURE] in 0.03f..0.12f)
         assertTrue("Expected non-empty recommendations", result.recommendedFilters.isNotEmpty())
     }
 
@@ -194,6 +208,210 @@ class EditorTest {
         for (turns in 0..3) for (flip in listOf(false, true)) {
             val v = FramedRows(3, 2, Framing(turns, flip), read)
             assertEquals(all(Framing(turns, flip)), v.rows(0, v.height).toList())
+        }
+    }
+
+    @Test fun lookFieldReplacesOnlyThatField() {
+        val target = EditDoc(
+            photo = "a.photo",
+            framing = Framing(turns = 1),
+            look = Look(filter = PhotoFilter.NONE, strength = 1f, adjust = Adjust().with(Adj.EXPOSURE, .1f)),
+            overlay = "over.photo",
+            texts = listOf(com.kapalens.app.model.TextItem(1, "Hi")),
+        )
+        val from = Look(
+            filter = PhotoFilter.HONEY, strength = .4f,
+            adjust = Adjust().with(Adj.EXPOSURE, .8f).with(Adj.CONTRAST, .3f),
+            effect = Effect.VHS, effectAmount = .9f,
+        )
+        val filtered = target.withLookField(from, LookField.FILTER)
+        assertEquals(PhotoFilter.HONEY, filtered.look.filter)
+        assertEquals(.1f, filtered.look.adjust[Adj.EXPOSURE], 0f)
+        assertEquals(1, filtered.framing.turns)
+        assertEquals("over.photo", filtered.overlay)
+        val exposed = target.withLookField(from, LookField.ADJUST, adjust = Adj.EXPOSURE)
+        assertEquals(.8f, exposed.look.adjust[Adj.EXPOSURE], 0f)
+        assertEquals(0f, exposed.look.adjust[Adj.CONTRAST], 0f)
+    }
+
+    @Test fun colourAndEffectCopyLeavesCropTextOverlayAndBlend() {
+        val source = EditDoc(photo = "s.photo", look = Look(filter = PhotoFilter.COAL, effect = Effect.VHS, blend = Blend.MULTIPLY, blendAmount = 1f))
+        val target = EditDoc(
+            photo = "t.photo", framing = Framing(turns = 2), overlay = "o.photo",
+            look = Look(blend = Blend.SCREEN), texts = listOf(com.kapalens.app.model.TextItem(2, "Keep")),
+        )
+        val out = target.withColourAndEffectFrom(source)
+        assertEquals(PhotoFilter.COAL, out.look.filter)
+        assertEquals(Effect.VHS, out.look.effect)
+        assertEquals(Blend.SCREEN, out.look.blend)
+        assertEquals(2, out.framing.turns)
+        assertEquals("o.photo", out.overlay)
+        assertEquals("Keep", out.texts.single().text)
+    }
+
+    @Test fun appendingPhotosKeepsTheExistingEdits() {
+        val start = Batch(listOf(EditDoc(photo = "a.photo", look = Look(filter = PhotoFilter.HONEY))))
+        val next = start.append(listOf(EditDoc(photo = "b.photo"), EditDoc(photo = "c.photo")))
+        assertEquals(listOf("a.photo", "b.photo", "c.photo"), next.photos.map { it.photo })
+        assertEquals(PhotoFilter.HONEY, next.photos[0].look.filter)
+        assertEquals(PhotoFilter.NONE, next.photos[1].look.filter)
+    }
+
+    @Test fun appendStopsAtTheBatchLimit() {
+        val start = Batch((1 until BATCH_LIMIT).map { EditDoc(photo = "$it.photo") })
+        val next = start.append(listOf(EditDoc(photo = "keep.photo"), EditDoc(photo = "drop.photo")))
+        assertEquals(BATCH_LIMIT, next.photos.size)
+        assertEquals("keep.photo", next.photos.last().photo)
+        assertEquals(1, start.remaining)
+    }
+
+    @Test fun batchLookChangeTouchesOnlyTheSelection() {
+        val a = EditDoc(photo = "a.photo")
+        val b = EditDoc(photo = "b.photo", look = Look(adjust = Adjust().with(Adj.WARMTH, .2f)))
+        val batch = Batch(listOf(a, b)).applyLookField(setOf("a.photo"), Look(filter = PhotoFilter.HONEY), LookField.FILTER)
+        assertEquals(PhotoFilter.HONEY, batch.photos[0].look.filter)
+        assertEquals(PhotoFilter.NONE, batch.photos[1].look.filter)
+        assertEquals(.2f, batch.photos[1].look.adjust[Adj.WARMTH], 0f)
+    }
+
+    @Test fun undoRestoresEveryPhotoInTheBatch() {
+        val start = Batch(listOf(EditDoc(photo = "a.photo"), EditDoc(photo = "b.photo")))
+        val history = BatchHistory()
+        history.checkpoint(start)
+        val edited = start.applyLookField(setOf("a.photo", "b.photo"), Look(filter = PhotoFilter.HONEY), LookField.FILTER)
+        val undone = history.undo(edited)!!
+        assertEquals(PhotoFilter.NONE, undone.photos[0].look.filter)
+        assertEquals(PhotoFilter.NONE, undone.photos[1].look.filter)
+        val redone = history.redo(undone)!!
+        assertEquals(PhotoFilter.HONEY, redone.photos[0].look.filter)
+    }
+
+    @Test fun draftVersion2RoundTripsAndVersion1LoadsAsOnePhoto() {
+        val batch = Batch(listOf(
+            EditDoc(photo = "a.photo", aspect = 1.5f, look = Look(filter = PhotoFilter.HONEY)),
+            EditDoc(photo = "b.photo", aspect = .8f),
+        ))
+        val encoded = encodeDraft(Draft(batch, "b.photo", listOf("a.photo", "b.photo")))
+        val loaded = decodeDraft(encoded) { true }!!
+        assertEquals("b.photo", loaded.open)
+        assertEquals(listOf("a.photo", "b.photo"), loaded.selected)
+        assertEquals(PhotoFilter.HONEY, loaded.batch.photos[0].look.filter)
+        val v1 = """{"photo":"old.photo","aspect":1.2,"overlay":"","turns":0,"flip":false,"crop":[0,0,1,1],"filter":"NONE","strength":1,"adjust":{},"hsl":[[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]],"curves":[[[0,0],[1,1]],[[0,0],[1,1]],[[0,0],[1,1]],[[0,0],[1,1]]],"effect":"NONE","effectAmount":0.6,"blend":"SCREEN","blendAmount":0.6,"texts":[]}"""
+        val migrated = decodeDraft(v1) { it == "old.photo" }!!
+        assertEquals(1, migrated.batch.photos.size)
+        assertEquals("old.photo", migrated.open)
+    }
+
+    @Test fun draftDropsOnlyTheMissingPhoto() {
+        val text = encodeDraft(Draft(Batch(listOf(EditDoc(photo = "a.photo"), EditDoc(photo = "b.photo"))), "a.photo", listOf("a.photo", "b.photo")))
+        val loaded = decodeDraft(text) { it == "b.photo" }!!
+        assertEquals(listOf("b.photo"), loaded.batch.photos.map { it.photo })
+        assertEquals("b.photo", loaded.open)
+    }
+
+    @Test fun isolationKeepsALookChangeOnTheOpenPhoto() {
+        val batch = Batch(listOf(EditDoc(photo = "a.photo"), EditDoc(photo = "b.photo")))
+        val selected = setOf("a.photo", "b.photo")
+        val isolated = batch.replace(batch.photos[0].withLookField(Look(filter = PhotoFilter.HONEY), LookField.FILTER))
+        assertEquals(PhotoFilter.HONEY, isolated.photos[0].look.filter)
+        assertEquals(PhotoFilter.NONE, isolated.photos[1].look.filter)
+        val applied = isolated.applyColourAndEffect(selected, isolated.photos[0])
+        assertEquals(PhotoFilter.HONEY, applied.photos[1].look.filter)
+    }
+
+    @Test fun exporterSkipsAFailedPhotoAndKeepsGoing() {
+        val docs = listOf(EditDoc(photo = "a.photo"), EditDoc(photo = "b.photo"), EditDoc(photo = "c.photo"))
+        val written = mutableListOf<String>()
+        val report = exportBatch(docs, { false }, { it.photo!! }, { doc, _, _ ->
+            if (doc.photo == "b.photo") error("fail")
+            written += doc.photo!!
+        }, { _, _ -> })
+        assertEquals(listOf("a.photo", "c.photo"), report.saved)
+        assertEquals(listOf("b.photo"), report.failed)
+        assertEquals(listOf("a.photo", "c.photo"), written)
+    }
+
+    @Test fun autoDoesNotCoolAWarmPhoto() {
+        val warm = IntArray(64 * 64) { 0xFFC07040.toInt() }
+        val result = PhotoAnalyzer.analyze(warm)
+        assertTrue(result.metrics.warmthBias > 0.08f)
+        assertTrue(result.autoAdjust[Adj.WARMTH] >= 0f)
+        assertTrue(PhotoFilter.HONEY in result.recommendedFilters)
+    }
+
+    @Test fun autoDoesNotBrightenADarkPhotoIntoAFightWithMidnight() {
+        val dark = IntArray(64 * 64) { 0xFF202020.toInt() }
+        val result = PhotoAnalyzer.analyze(dark)
+        assertTrue(result.metrics.meanLuma < 0.32f)
+        assertTrue(PhotoFilter.MIDNIGHT in result.recommendedFilters)
+        assertTrue(result.autoAdjust[Adj.EXPOSURE] <= 0.12f)
+    }
+
+    @Test fun exporterCancelKeepsFinishedPhotos() {
+        val docs = listOf(EditDoc(photo = "a.photo"), EditDoc(photo = "b.photo"))
+        var n = 0
+        val report = exportBatch(docs, { n >= 1 }, { it.photo!! }, { _, _, _ -> n++ }, { _, _ -> })
+        assertEquals(listOf("a.photo"), report.saved)
+        assertTrue(report.cancelled)
+    }
+
+    @Test fun midGreyHasNoClippingAndPeaksInTheMiddle() {
+        val px = IntArray(32 * 32) { rgb(128, 128, 128) }
+        val reading = Histogram.read(px, 32, 32)
+        assertEquals(32 * 32, reading.red[128])
+        assertEquals(32 * 32, reading.green[128])
+        assertEquals(32 * 32, reading.blue[128])
+        assertTrue(reading.clips.all { it == Clip.NONE.ordinal.toByte() })
+        assertEquals("Histogram", Histogram.label(reading))
+    }
+
+    @Test fun blackIsShadowClipAndWhiteIsHighlightClip() {
+        val black = Histogram.read(IntArray(16) { rgb(0, 0, 0) }, 4, 4)
+        val white = Histogram.read(IntArray(16) { rgb(255, 255, 255) }, 4, 4)
+        assertTrue(black.clips.all { it == Clip.SHADOW.ordinal.toByte() })
+        assertTrue(white.clips.all { it == Clip.HIGHLIGHT.ordinal.toByte() })
+        assertEquals("Histogram. Shadows clipped", Histogram.label(black))
+        assertEquals("Histogram. Highlights clipped", Histogram.label(white))
+    }
+
+    @Test fun oneClippedChannelMarksThePixel() {
+        val highlight = Histogram.read(intArrayOf(rgb(255, 40, 40)), 1, 1)
+        val shadow = Histogram.read(intArrayOf(rgb(40, 0, 40)), 1, 1)
+        val both = Histogram.read(intArrayOf(rgb(0, 255, 40)), 1, 1)
+        assertEquals(Clip.HIGHLIGHT.ordinal.toByte(), highlight.clips[0])
+        assertEquals(Clip.SHADOW.ordinal.toByte(), shadow.clips[0])
+        assertEquals(Clip.HIGHLIGHT.ordinal.toByte(), both.clips[0])
+    }
+
+    @Test fun raisingExposureMovesTheHistogramRight() {
+        val dark = IntArray(64 * 64) { rgb(40, 40, 40) }
+        val before = Histogram.read(dark, 64, 64)
+        val lifted = PhotoEngine.apply(dark, 64, 64, Look(adjust = Adjust().with(Adj.EXPOSURE, .8f)))!!
+        val after = Histogram.read(lifted, 64, 64)
+        fun mean(bins: IntArray): Float {
+            var sum = 0L
+            var n = 0L
+            for (i in bins.indices) {
+                sum += i.toLong() * bins[i]
+                n += bins[i]
+            }
+            return sum.toFloat() / n
+        }
+        assertTrue(mean(after.red) > mean(before.red))
+    }
+
+    @Test fun badHistogramInputFailsCleanly() {
+        try {
+            Histogram.read(intArrayOf(), 0, 0)
+            throw AssertionError("empty input should fail")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.isNotEmpty())
+        }
+        try {
+            Histogram.read(intArrayOf(rgb(1, 2, 3)), 2, 2)
+            throw AssertionError("size mismatch should fail")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.isNotEmpty())
         }
     }
 }

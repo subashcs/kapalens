@@ -6,8 +6,13 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,13 +25,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -58,6 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.kapalens.app.EditorViewModel
+import com.kapalens.app.model.BATCH_LIMIT
 import kotlinx.coroutines.launch
 
 private enum class Tool(val label: String) {
@@ -76,23 +88,31 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
     var options by rememberSaveable { mutableStateOf(false) }
     var writing by rememberSaveable { mutableStateOf<Long?>(null) }
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { if (it != null) vm.setOverlay(it) }
+    val addPhotos = rememberLauncherForActivityResult(PickMultipleVisualMedia(BATCH_LIMIT)) { if (it.isNotEmpty()) vm.add(it) }
 
     LaunchedEffect(tool) {
         vm.cropping = tool == Tool.CROP
         if (tool != Tool.TEXT) vm.selectedText = null
     }
 
-    fun send(uri: Uri) {
-        val intent = Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, uri)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        intent.clipData = ClipData.newRawUri(null, uri)
+    fun send(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val intent = if (uris.size == 1) {
+            Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, uris.first())
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/jpeg").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        intent.clipData = ClipData.newRawUri(null, uris.first()).also { clip -> uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) } }
         context.startActivity(Intent.createChooser(intent, null))
     }
-    fun save() = vm.save { uri ->
-        scope.launch { if (snackbar.showSnackbar("Saved to your gallery", "Share") == SnackbarResult.ActionPerformed) send(uri) }
+    fun save() = vm.save { uris ->
+        scope.launch {
+            val text = if (uris.size == 1) "Saved to your gallery" else "${uris.size} photos saved to your gallery"
+            if (snackbar.showSnackbar(text, "Share") == SnackbarResult.ActionPerformed) vm.share(::send)
+        }
     }
 
-    BackHandler { if (vm.selectedText != null) vm.selectedText = null else vm.goHome() }
+    BackHandler { if (vm.selectedText != null) vm.selectedText = null else vm.leaveEditor() }
 
     val photo: @Composable (Modifier) -> Unit = { m ->
         PhotoCanvas(vm, ratio.shape(vm.doc), tool == Tool.TEXT, m.padding(12.dp)) { writing = it }
@@ -125,22 +145,26 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
 
     Column(Modifier.fillMaxSize().background(Bench).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(vm::goHome) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to start", tint = Chalk) }
+            IconButton(vm::leaveEditor) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Chalk) }
             Spacer(Modifier.weight(1f))
             TextButton(vm::undo, enabled = vm.canUndo) { Text("Undo") }
             TextButton(vm::redo, enabled = vm.canRedo) { Text("Redo") }
             IconButton({ options = true }) { Icon(Icons.Filled.Settings, "Save and share options", tint = Chalk) }
             IconButton({ vm.share(::send) }) { Icon(Icons.Filled.Share, "Share", tint = Chalk) }
             Button({ save() }, Modifier.padding(start = 4.dp, end = 8.dp), shape = RoundedCornerShape(6.dp)) {
-                Text("Save", fontWeight = FontWeight.Bold)
+                Text(if (vm.selected.size > 1) "Save ${vm.selected.size}" else "Save", fontWeight = FontWeight.Bold)
             }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            if (maxWidth > maxHeight * 1.15f && maxWidth > 560.dp) Row {
-                photo(Modifier.weight(1f).fillMaxHeight())
-                tools(Modifier.width(360.dp).align(Alignment.Bottom))
+            if (maxWidth > maxHeight * 1.15f && maxWidth > 560.dp) Column {
+                Row(Modifier.weight(1f)) {
+                    photo(Modifier.weight(1f).fillMaxHeight())
+                    tools(Modifier.width(360.dp).align(Alignment.Bottom))
+                }
+                BatchBar(vm, add = { addPhotos.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }) { vm.retryExport(false, ::send) }
             } else Column {
                 photo(Modifier.weight(1f).fillMaxWidth())
+                BatchBar(vm, add = { addPhotos.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }) { vm.retryExport(false, ::send) }
                 tools(Modifier.fillMaxWidth())
             }
         }
@@ -196,4 +220,60 @@ private fun TextDialog(start: String, close: () -> Unit, done: (String) -> Unit)
         confirmButton = { TextButton({ done(value.text.trim()) }, enabled = value.text.isNotBlank()) { Text("Done") } },
         dismissButton = { TextButton(close) { Text("Cancel") } },
     )
+}
+
+@Composable
+private fun BatchBar(vm: EditorViewModel, add: () -> Unit, retry: () -> Unit) {
+    val thumbs = remember { mutableStateMapOf<String, android.graphics.Bitmap>() }
+    vm.batch.photos.forEach { doc ->
+        val name = doc.photo ?: return@forEach
+        LaunchedEffect(name, doc.look, doc.framing) { vm.renderThumb(doc)?.let { thumbs[name] = it } }
+    }
+    Column(Modifier.fillMaxWidth().background(Tray)) {
+        if (vm.selected.size > 1) {
+            Text(
+                if (vm.isolated) "Isolated editing" else "Editing ${vm.selected.size} photos",
+                color = Safelight, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp)) {
+            Box(
+                Modifier.padding(end = 6.dp).size(56.dp)
+                    .border(1.dp, Edge, RoundedCornerShape(4.dp))
+                    .clickable(onClick = add),
+                Alignment.Center,
+            ) {
+                Icon(Icons.Filled.Add, "Add photos", tint = Safelight)
+            }
+            vm.batch.photos.forEach { doc ->
+                val name = doc.photo ?: return@forEach
+                val open = name == vm.doc.photo
+                val on = name in vm.selected
+                Box(
+                    Modifier.padding(end = 6.dp).size(56.dp)
+                        .border(if (open) 3.dp else if (on) 2.dp else 1.dp, if (open || on) Safelight else Edge, RoundedCornerShape(4.dp))
+                        .pointerInput(name) {
+                            detectTapGestures(
+                                onTap = { vm.openPhoto(name) },
+                                onLongPress = { vm.toggleFilmstrip(name) },
+                            )
+                        },
+                ) {
+                    thumbs[name]?.let { Image(it.asImageBitmap(), name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                }
+            }
+        }
+        if (vm.batch.photos.size > 1) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp)) {
+                TextButton({ vm.isolate(!vm.isolated) }) { Text(if (vm.isolated) "Stop isolating" else "Isolate") }
+                TextButton(vm::keepOnThisPhoto, enabled = vm.isolated) { Text("Keep on this photo") }
+                TextButton(vm::applyToBatch, enabled = vm.selected.size > 1) { Text("Apply to batch") }
+                TextButton(vm::copyEdits) { Text("Copy edits") }
+                TextButton(vm::pasteEdits, enabled = vm.copiedLook != null) { Text("Paste edits") }
+                TextButton(vm::selectAll) { Text("Select all") }
+                TextButton(vm::removeSelected, enabled = vm.selected.isNotEmpty()) { Text("Remove") }
+                if (vm.exportFailed.isNotEmpty()) TextButton(retry) { Text("Retry") }
+            }
+        }
+    }
 }

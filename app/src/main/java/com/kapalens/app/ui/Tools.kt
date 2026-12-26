@@ -71,6 +71,7 @@ import com.kapalens.app.engine.STRAIGHT
 import com.kapalens.app.model.Crop
 import com.kapalens.app.model.EditDoc
 import com.kapalens.app.model.Framing
+import com.kapalens.app.model.LookField
 import com.kapalens.app.model.TextFinish
 import com.kapalens.app.model.TextFont
 import kotlin.math.hypot
@@ -169,11 +170,11 @@ fun FilterTools(vm: EditorViewModel) = Panel {
     Strip {
         PhotoFilter.entries.forEach { f ->
             Thumb(f.label, vm.filterThumbs[f], f == look.filter, recommended = f in recommended) {
-                if (f != look.filter) { vm.checkpoint(); vm.setLook(vm.doc.look.copy(filter = f, strength = 1f)) }
+                if (f != look.filter) { vm.checkpoint(); vm.setLook(vm.doc.look.copy(filter = f, strength = 1f), LookField.FILTER) }
             }
         }
     }
-    if (look.filter != PhotoFilter.NONE) Dial(vm, "Strength", look.strength) { vm.setLook(vm.doc.look.copy(strength = it)) }
+    if (look.filter != PhotoFilter.NONE) Dial(vm, "Strength", look.strength) { vm.setLook(vm.doc.look.copy(strength = it), LookField.STRENGTH) }
     else Box(Modifier.height(44.dp), Alignment.Center) { Hint("Touch and hold the photo to see the original.") }
 }
 
@@ -182,10 +183,10 @@ fun AdjustTools(vm: EditorViewModel) = Panel {
     var chosen by rememberSaveable { mutableStateOf(Adj.EXPOSURE) }
     val a = vm.doc.look.adjust
     Strip { Adj.entries.forEach { Chip(it.label, it == chosen, a[it] != 0f) { chosen = it } } }
-    Dial(vm, chosen.label, a[chosen], chosen.signed) { v -> vm.setLook(vm.doc.look.let { it.copy(adjust = it.adjust.with(chosen, v)) }) }
+    Dial(vm, chosen.label, a[chosen], chosen.signed) { v -> vm.setLook(vm.doc.look.let { it.copy(adjust = it.adjust.with(chosen, v)) }, LookField.ADJUST, adjust = chosen) }
     Row {
         TextButton(vm::applyAutoEnhance, enabled = vm.analysis != null) { Text("Auto") }
-        TextButton({ vm.checkpoint(); vm.setLook(vm.doc.look.copy(adjust = Adjust())) }, enabled = a != Adjust()) { Text("Reset all") }
+        TextButton({ vm.checkpoint(); vm.setLook(vm.doc.look.copy(adjust = Adjust()), LookField.ADJUST_ALL) }, enabled = a != Adjust()) { Text("Reset all") }
     }
 }
 
@@ -215,11 +216,11 @@ fun EffectTools(vm: EditorViewModel) = Panel {
     Strip {
         Effect.entries.forEach { e ->
             Thumb(e.label, vm.effectThumbs[e], e == look.effect) {
-                if (e != look.effect) { vm.checkpoint(); vm.setLook(vm.doc.look.copy(effect = e)) }
+                if (e != look.effect) { vm.checkpoint(); vm.setLook(vm.doc.look.copy(effect = e), LookField.EFFECT) }
             }
         }
     }
-    if (look.effect != Effect.NONE) Dial(vm, "Amount", look.effectAmount) { vm.setLook(vm.doc.look.copy(effectAmount = it)) }
+    if (look.effect != Effect.NONE) Dial(vm, "Amount", look.effectAmount) { vm.setLook(vm.doc.look.copy(effectAmount = it), LookField.EFFECT_AMOUNT) }
     else Box(Modifier.height(44.dp), Alignment.Center) { Hint("Choose an effect, then set how strong it is.") }
 }
 
@@ -248,7 +249,7 @@ fun HslTools(vm: EditorViewModel) = Column(Modifier.fillMaxWidth(), horizontalAl
     var band by rememberSaveable { mutableStateOf(Band.RED) }
     val all = vm.doc.look.hsl
     val now = all[band.ordinal]
-    fun put(h: Hsl) = vm.setLook(vm.doc.look.let { l -> l.copy(hsl = l.hsl.toMutableList().also { it[band.ordinal] = h }) })
+    fun put(h: Hsl) = vm.setLook(vm.doc.look.let { l -> l.copy(hsl = l.hsl.toMutableList().also { it[band.ordinal] = h }) }, LookField.HSL, band = band)
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.SpaceBetween) {
         Band.entries.forEach { b ->
             Box(
@@ -267,7 +268,10 @@ fun HslTools(vm: EditorViewModel) = Column(Modifier.fillMaxWidth(), horizontalAl
     Dial(vm, "Hue", now.hue, true) { v -> put(vm.doc.look.hsl[band.ordinal].copy(hue = v)) }
     Dial(vm, "Saturation", now.sat, true) { v -> put(vm.doc.look.hsl[band.ordinal].copy(sat = v)) }
     Dial(vm, "Luminance", now.lum, true) { v -> put(vm.doc.look.hsl[band.ordinal].copy(lum = v)) }
-    TextButton({ vm.checkpoint(); vm.setLook(vm.doc.look.copy(hsl = List(Band.entries.size) { Hsl() })) }, Modifier.height(36.dp), enabled = all.any { it != Hsl() }) {
+    TextButton({
+        vm.checkpoint()
+        Band.entries.forEach { b -> vm.setLook(vm.doc.look.copy(hsl = List(Band.entries.size) { Hsl() }), LookField.HSL, band = b) }
+    }, Modifier.height(36.dp), enabled = all.any { it != Hsl() }) {
         Text("Reset all")
     }
 }
@@ -287,7 +291,7 @@ fun CurveTools(vm: EditorViewModel) = Row(
     var channel by rememberSaveable { mutableStateOf(Channel.ALL) }
     val live by rememberUpdatedState(channel)
     val curves = vm.doc.look.curves
-    fun put(points: List<Pt>) = vm.setLook(vm.doc.look.let { l -> l.copy(curves = l.curves.toMutableList().also { it[live.ordinal] = points }) })
+    fun put(points: List<Pt>) = vm.setLook(vm.doc.look.let { l -> l.copy(curves = l.curves.toMutableList().also { it[live.ordinal] = points }) }, LookField.CURVE, channel = live)
     Canvas(
         Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true).background(Bench)
             .semantics { contentDescription = "${channel.label} tone curve" }

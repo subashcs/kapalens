@@ -40,7 +40,8 @@ Paths are under `app/src/main/java/com/kapalens/app/`, except Identity.
 | Renderer | Unified bitmap rendering pipeline shared between live preview and full-resolution export | `render/PhotoRenderer.kt` | Compiles; needs device visual check |
 | Storage & sharing | Gallery import, auto-saved local drafts, MediaStore export, and share sheet | `data/PhotoStore.kt` | Compiles; needs device check |
 | Editor state | Undo/redo stack, thumbnail generation, analysis wiring, and export orchestration | `EditorViewModel.kt` | Compiles; needs device check |
-| Compose UI | Darkroom-style Material 3 screens, interactive canvas, hold-to-compare, Auto button, and tool panels | `ui/` | Compiles; needs device check |
+| Compose UI | Darkroom-style Material 3 screens, interactive canvas, hold-to-compare, Auto button, and tool panels. Home shows the current draft photos while editing is in progress | `ui/` | Compiles; needs device check |
+| Histogram and clipping | Live RGB histogram on the right of the canvas, off the photo. Blue/red clipping marks stay hidden until Clip is turned on. Hold-to-compare switches the graph, and the marks when they are on, to the original. Export is unchanged | `engine/Histogram.kt`, `ui/HistogramOverlay.kt`, `ui/PhotoCanvas.kt`, `EditorViewModel.kt` | JVM unit tests (`EditorTest`); emulator visual check passed for graph, marks, exposure, compare, crop, and export. Exposure lag still present during rapid slider drags. TalkBack focuses the graph; content description is Histogram, plus Shadows clipped / Highlights clipped when those marks are present |
 | Identity | App name Kapalens, application ID `com.kapalens.app`, launcher icon | `app/build.gradle.kts`, `res/` | Confirmed in debug build |
 
 ## Remaining backlog
@@ -65,15 +66,15 @@ Paths are under `app/src/main/java/com/kapalens/app/`, except Identity.
 
 ### 3. Bulk photo editing
 
-Design: [bulk photo editing spec](superpowers/specs/2026-12-26-bulk-photo-editing-design.md). Step 1 is built; the bulk features are not started.
+Design: [bulk photo editing spec](superpowers/specs/2026-12-26-bulk-photo-editing-design.md). Plan: [bulk photo editing plan](superpowers/plans/2026-12-26-bulk-photo-editing.md).
 
 | ID | Task | Done when |
 |---|---|---|
-| B1 | **Owner:** review the spec, including the photo limit and exporting only while the app is open | Spec approved |
+| B1 | **Built:** owner approved the spec, 30-photo limit, and export only while the app is open | Spec approved |
 | B4 | **Built:** full-resolution import and export in strips. Remaining: check 108 MP on a phone with more memory | 12, 50 and 108 MP exports match the original's dimensions; photos too large for the phone fail clearly and are never reduced |
 | B5 | **Built:** switch to keep or drop camera details. Remaining: check a HEIC original | Details are kept or dropped as chosen. Location is never included, because Android withholds it without a permission |
-| B2 | Write the implementation plan, then build in the spec's order | 30 photos can be opened, graded alike, corrected and saved on a low-memory device without a crash |
-| B3 | Resolve the conflicts between Auto and the recommended filters before adding bulk Auto (see V2) | Auto and recommendations agree on warm and dark photos, with tests |
+| B2 | **Built:** choose up to 30 photos, open the editor immediately, add more from the filmstrip, live batch grade, isolate, copy/paste, save the selection. Remaining: 30-photo run and full-size batch save on device | 30 photos can be opened, graded alike, corrected and saved on a low-memory device without a crash |
+| B3 | **Built:** Auto no longer cools warm photos or flattens dark ones; bulk Auto runs per photo. Remaining: V2 visual review | Auto and recommendations agree on warm and dark photos, with tests |
 
 ### 4. Play Store release checklist
 

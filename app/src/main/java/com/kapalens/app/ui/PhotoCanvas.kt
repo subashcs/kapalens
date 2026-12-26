@@ -11,7 +11,10 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kapalens.app.EditorViewModel
+import com.kapalens.app.engine.HistogramReading
 import com.kapalens.app.model.Crop
 import com.kapalens.app.render.PhotoRenderer
 import kotlin.math.hypot
@@ -46,16 +50,29 @@ fun PhotoCanvas(vm: EditorViewModel, shape: Float?, textMode: Boolean, modifier:
     val shown = vm.preview ?: return
     var comparing by remember { mutableStateOf(false) }
     val picture = if (comparing) shown.before else shown.after
+    val reading: HistogramReading? = if (comparing) vm.originalReading else vm.editReading
     val image = remember(picture) { picture.asImageBitmap() }
-    BoxWithConstraints(modifier, Alignment.Center) {
+    BoxWithConstraints(modifier) {
+        val histSlot = 108.dp
         val aspect = picture.width.toFloat() / picture.height
-        val width = minOf(maxWidth, maxHeight * aspect)
-        Box(Modifier.size(width, width / aspect)) {
-            Image(image, if (comparing) "Original photo" else "Your edited photo", Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            when {
-                shown.whole && vm.cropping -> CropFrame(vm, shape)
-                shown.whole -> Unit
-                else -> TextLayer(vm, textMode, comparing, { comparing = it }, onEditText)
+        val width = minOf((maxWidth - histSlot).coerceAtLeast(0.dp), maxHeight * aspect)
+        val height = width / aspect
+        // Prefer a centred photo, then slide it left only far enough to clear the graph.
+        val left = minOf((maxWidth - width) / 2, (maxWidth - histSlot - width).coerceAtLeast(0.dp))
+        val top = (maxHeight - height) / 2
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.offset(left, top).size(width, height)) {
+                Image(image, if (comparing) "Original photo" else "Your edited photo", Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                if (vm.showClipMarks) ClipMarks(reading)
+                when {
+                    shown.whole && vm.cropping -> CropFrame(vm, shape)
+                    shown.whole -> Unit
+                    else -> TextLayer(vm, textMode, comparing, { comparing = it }, onEditText)
+                }
+            }
+            Column(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp), horizontalAlignment = Alignment.End) {
+                HistogramGraph(reading)
+                ClipToggle(vm.showClipMarks, { vm.showClipMarks = !vm.showClipMarks }, Modifier.padding(top = 6.dp))
             }
         }
     }
