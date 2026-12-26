@@ -3,13 +3,14 @@ package com.kapalens.app.render
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import com.kapalens.app.engine.PhotoEngine
+import com.kapalens.app.model.EditDoc
 import com.kapalens.app.model.Framing
 import com.kapalens.app.model.TextFinish
 import com.kapalens.app.model.TextItem
@@ -18,36 +19,58 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Framing and lettering. Used for both the editor and the exported picture, so the two always match. */
 object PhotoRenderer {
 
-    fun frame(photo: Bitmap, framing: Framing): Bitmap {
-        val matrix = Matrix().apply {
-            postRotate(framing.turns * 90f)
-            if (framing.flip) postScale(-1f, 1f)
-        }
-        val turned = if (matrix.isIdentity) photo else Bitmap.createBitmap(photo, 0, 0, photo.width, photo.height, matrix, false)
-        val c = framing.crop
-        val x = (c.left * turned.width).roundToInt().coerceIn(0, turned.width - 1)
-        val y = (c.top * turned.height).roundToInt().coerceIn(0, turned.height - 1)
-        val w = (c.width * turned.width).roundToInt().coerceIn(1, turned.width - x)
-        val h = (c.height * turned.height).roundToInt().coerceIn(1, turned.height - y)
-        return Bitmap.createBitmap(turned, x, y, w, h)
+    private fun framed(photo: Bitmap, framing: Framing) = FramedRows(photo.width, photo.height, framing) { x, y, w, h ->
+        IntArray(w * h).also { photo.getPixels(it, 0, w, x, y, w, h) }
     }
 
-    /** Pixels of [photo] scaled and centred to cover a [w] x [h] picture. */
-    fun cover(photo: Bitmap, w: Int, h: Int): IntArray {
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    /** Width and height after turning and cropping. */
+    fun size(photo: Bitmap, framing: Framing) = framed(photo, framing).run { width to height }
+
+    fun frame(photo: Bitmap, framing: Framing): Bitmap =
+        framed(photo, framing).run { Bitmap.createBitmap(rows(0, height), width, height, Bitmap.Config.ARGB_8888) }
+
+    /** Rows of [photo] scaled and centred to cover a [w] x [h] picture; all of them unless told otherwise. */
+    fun cover(photo: Bitmap, w: Int, h: Int, first: Int = 0, count: Int = h): IntArray {
+        val out = Bitmap.createBitmap(w, count, Bitmap.Config.ARGB_8888)
         val k = max(w.toFloat() / photo.width, h.toFloat() / photo.height)
         val dw = photo.width * k
         val dh = photo.height * k
         val at = RectF((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f)
-        Canvas(out).drawBitmap(photo, null, at, Paint(Paint.FILTER_BITMAP_FLAG))
+        Canvas(out).apply { translate(0f, -first.toFloat()) }.drawBitmap(photo, null, at, Paint(Paint.FILTER_BITMAP_FLAG))
         return out.pixels().also { out.recycle() }
     }
+
+    /**
+     * The finished picture at the photo's own resolution. Bitmaps live outside the Java heap, so only one strip
+     * is ever unpacked into it. Null means [active] turned false.
+     */
+    fun finish(photo: Bitmap, overlay: Bitmap?, doc: EditDoc, active: () -> Boolean): Bitmap? {
+        val source = framed(photo, doc.framing)
+        val w = source.width
+        val h = source.height
+        val margin = PhotoEngine.reach(w, h, doc.look)
+        val step = max(STRIP_PIXELS / w, max(margin, 1))
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        for (from in 0 until h step step) {
+            val to = min(from + step, h)
+            val first = max(from - margin, 0)
+            val count = min(to + margin, h) - first
+            val art = PhotoEngine.strip(
+                source.rows(first, count), w, h, first, from, to, doc.look, overlay?.let { cover(it, w, h, first, count) }, active,
+            )
+            if (art == null) { out.recycle(); return null }
+            out.setPixels(art, 0, w, 0, from, w, to - from)
+        }
+        drawTexts(Canvas(out), w.toFloat(), h.toFloat(), doc.texts)
+        return out
+    }
+
+    private const val STRIP_PIXELS = 3_000_000
 
     fun Bitmap.pixels() = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
 

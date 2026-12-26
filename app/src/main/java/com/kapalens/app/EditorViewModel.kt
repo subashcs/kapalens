@@ -2,7 +2,6 @@ package com.kapalens.app
 
 import android.app.Application
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -13,8 +12,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kapalens.app.data.PhotoStore
+import com.kapalens.app.data.PhotoTooLarge
+import com.kapalens.app.engine.AnalysisResult
 import com.kapalens.app.engine.Effect
 import com.kapalens.app.engine.Look
+import com.kapalens.app.engine.PhotoAnalyzer
 import com.kapalens.app.engine.PhotoEngine
 import com.kapalens.app.engine.PhotoFilter
 import com.kapalens.app.model.Crop
@@ -49,6 +51,9 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     var canUndo by mutableStateOf(false); private set
     var canRedo by mutableStateOf(false); private set
     var preview by mutableStateOf<Preview?>(null); private set
+
+    /** Suggestions for the open photo, or null until it has been analyzed. */
+    var analysis by mutableStateOf<AnalysisResult?>(null); private set
 
     val filterThumbs = mutableStateMapOf<PhotoFilter, Bitmap>()
     val effectThumbs = mutableStateMapOf<Effect, Bitmap>()
@@ -119,6 +124,13 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setLook(look: Look) = set(doc.copy(look = look))
+
+    fun applyAutoEnhance() {
+        val result = analysis ?: return
+        checkpoint()
+        setLook(doc.look.copy(adjust = result.autoAdjust))
+    }
+
     fun setFraming(f: Framing) = set(doc.copy(framing = f))
     fun setText(t: TextItem) = set(doc.copy(texts = doc.texts.map { if (it.id == t.id) t else it }))
 
@@ -165,7 +177,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun begin() {
         editing = true
-        makeThumbs(doc.photo ?: return)
+        analyzeAndMakeThumbs(doc.photo ?: return)
     }
 
     fun goHome() {
@@ -174,6 +186,9 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         selectedText = null
         cropping = false
         editing = false
+        // Stopped so a late result cannot bring the analysis back; begin() starts it again.
+        thumbJob?.cancel()
+        analysis = null
     }
 
     fun newCameraUri(): Uri = store.newCameraUri()
@@ -213,13 +228,16 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun makeThumbs(name: String) {
+    private fun analyzeAndMakeThumbs(name: String) {
         thumbJob?.cancel()
+        analysis = null
         filterThumbs.clear(); effectThumbs.clear()
         thumbJob = viewModelScope.launch {
-            val px = withContext(Dispatchers.IO) {
-                runCatching { PhotoRenderer.cover(store.load(name, THUMB * 2), THUMB, THUMB) }.getOrNull()
+            val photo = withContext(Dispatchers.IO) {
+                runCatching { store.load(name, THUMB * 2) }.getOrNull()
             } ?: return@launch
+            analysis = withContext(Dispatchers.Default) { PhotoAnalyzer.analyze(photo.pixels()) }
+            val px = withContext(Dispatchers.Default) { PhotoRenderer.cover(photo, THUMB, THUMB) }
             suspend fun thumb(look: Look) = withContext(Dispatchers.Default) {
                 Bitmap.createBitmap(PhotoEngine.apply(px, THUMB, THUMB, look)!!, THUMB, THUMB, Bitmap.Config.ARGB_8888)
             }
@@ -230,10 +248,13 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Export ----
 
-    fun save(done: (Uri) -> Unit) = export("Saving", done) { store.saveToGallery(it) }
-    fun share(done: (Uri) -> Unit) = export("Preparing to share", done) { store.shareFile(it) }
+    var keepDetails by mutableStateOf(store.keepDetails); private set
+    fun chooseDetails(on: Boolean) { keepDetails = on; store.keepDetails = on }
 
-    private fun export(label: String, done: (Uri) -> Unit, write: (Bitmap) -> Uri) {
+    fun save(done: (Uri) -> Unit) = export("Saving", done, store::saveToGallery)
+    fun share(done: (Uri) -> Unit) = export("Preparing to share", done, store::shareFile)
+
+    private fun export(label: String, done: (Uri) -> Unit, write: (Bitmap, String) -> Uri) {
         if (busy != null) return
         val now = doc
         val name = now.photo ?: return
@@ -241,21 +262,23 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val uri = withContext(Dispatchers.Default) {
-                    val picture = PhotoRenderer.frame(store.load(name, PhotoStore.EXPORT_EDGE), now.framing)
-                    val w = picture.width
-                    val h = picture.height
-                    val src = picture.pixels()
-                    picture.recycle()
-                    val overlay = now.overlay?.let { PhotoRenderer.cover(store.load(it, PhotoStore.EXPORT_EDGE), w, h) }
-                    val art = PhotoEngine.apply(src, w, h, now.look, overlay) { isActive } ?: throw CancellationException()
-                    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                    out.setPixels(art, 0, w, 0, 0, w, h)
-                    PhotoRenderer.drawTexts(Canvas(out), w.toFloat(), h.toFloat(), now.texts)
-                    withContext(Dispatchers.IO) { write(out) }
+                    val photo = store.loadFull(name)
+                    var overlay: Bitmap? = null
+                    val out = try {
+                        overlay = now.overlay?.let { PhotoRenderer.size(photo, now.framing).let { (w, h) -> store.loadToCover(it, w, h) } }
+                        PhotoRenderer.finish(photo, overlay, now) { isActive } ?: throw CancellationException()
+                    } finally {
+                        photo.recycle()
+                        overlay?.recycle()
+                    }
+                    try { withContext(Dispatchers.IO) { write(out, name) } } finally { out.recycle() }
                 }
                 done(uri)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: PhotoTooLarge) {
+                Log.w(TAG, "Export stopped", e)
+                message = "This photo is too large for the free memory at full size. Close other apps and try again."
             } catch (e: Exception) {
                 Log.e(TAG, "Export failed", e)
                 message = "That didn't work. Check your free storage and try again."

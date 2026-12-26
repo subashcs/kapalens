@@ -1,5 +1,6 @@
 package com.kapalens.app.data
 
+import android.app.ActivityManager
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -8,6 +9,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.AtomicFile
+import android.util.Size
 import androidx.core.content.FileProvider
 import com.kapalens.app.engine.Adj
 import com.kapalens.app.engine.Adjust
@@ -31,7 +33,11 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
+
+/** The phone has too little free memory for this photo at full size. */
+class PhotoTooLarge : IOException("Photo too large")
 
 /** Private copies of the chosen photos, the saved draft, and exported pictures. */
 class PhotoStore(private val context: Context) {
@@ -39,26 +45,51 @@ class PhotoStore(private val context: Context) {
     private val draft = AtomicFile(File(folder, "edit.json"))
     private val shared get() = File(context.cacheDir, "shared").apply { mkdirs() }
 
-    /** Copies a photo in, upright and at export size. Returns its file name and aspect ratio. */
+    /** Keeps the original file as Android provides it, without resizing or recompressing. Returns its file name and upright aspect ratio. */
     fun import(uri: Uri): Pair<String, Float> {
-        val bmp = decode(ImageDecoder.createSource(context.contentResolver, uri), EXPORT_EDGE)
-        val name = "${UUID.randomUUID()}.jpg"
-        File(folder, name).outputStream().use {
-            if (!bmp.compress(Bitmap.CompressFormat.JPEG, 97, it)) throw IOException("Could not store photo")
+        val name = "${UUID.randomUUID()}.photo"
+        val file = File(folder, name)
+        try {
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Could not read photo")
+            input.use { from -> file.outputStream().use { from.copyTo(it) } }
+            // A small decode proves the file is a readable photo before anything replaces the current draft.
+            var aspect = 1f
+            decode(name) { size -> aspect = size.width.toFloat() / size.height; 256f / max(size.width, size.height) }.recycle()
+            return name to aspect
+        } catch (e: Exception) {
+            file.delete()
+            throw e
         }
-        return name to bmp.width.toFloat() / bmp.height
     }
 
-    fun load(name: String, edge: Int): Bitmap = decode(ImageDecoder.createSource(File(folder, name)), edge)
+    /** A reduced copy, for the screen only. */
+    fun load(name: String, edge: Int): Bitmap = decode(name) { edge.toFloat() / max(it.width, it.height) }
 
-    /** ImageDecoder already applies the camera's rotation. */
-    private fun decode(source: ImageDecoder.Source, edge: Int): Bitmap =
-        ImageDecoder.decodeBitmap(source) { d, info, _ ->
+    /** Every pixel of the photo. */
+    fun loadFull(name: String): Bitmap = decode(name) { checkRoom(it.width.toLong() * it.height * 2); 1f }
+
+    /** No smaller than is needed to cover a [w] x [h] picture. */
+    fun loadToCover(name: String, w: Int, h: Int): Bitmap = decode(name) { size ->
+        max(w.toFloat() / size.width, h.toFloat() / size.height).also { k ->
+            val used = min(k, 1f)
+            checkRoom((size.width * used).toLong() * (size.height * used).toLong())
+        }
+    }
+
+    /** Android kills an app that uses too much memory, so stop first and say why. */
+    private fun checkRoom(pixels: Long) {
+        val memory = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
+        if (pixels * 4 > memory.availMem) throw PhotoTooLarge()
+    }
+
+    /** ImageDecoder already applies the camera's rotation. [scale] is only used to make a photo smaller. */
+    private fun decode(name: String, scale: (Size) -> Float): Bitmap =
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(File(folder, name))) { d, info, _ ->
             d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            val scale = edge.toFloat() / max(info.size.width, info.size.height)
-            if (scale < 1f) d.setTargetSize(
-                (info.size.width * scale).roundToInt().coerceAtLeast(1),
-                (info.size.height * scale).roundToInt().coerceAtLeast(1),
+            val k = scale(info.size)
+            if (k < 1f) d.setTargetSize(
+                (info.size.width * k).roundToInt().coerceAtLeast(1),
+                (info.size.height * k).roundToInt().coerceAtLeast(1),
             )
         }
 
@@ -66,29 +97,43 @@ class PhotoStore(private val context: Context) {
 
     private fun uriFor(f: File) = FileProvider.getUriForFile(context, "${context.packageName}.files", f)
 
-    fun shareFile(picture: Bitmap): Uri {
-        val f = File(shared, "photo.jpg")
-        f.outputStream().use { if (!picture.compress(Bitmap.CompressFormat.JPEG, 95, it)) throw IOException("Could not write image") }
-        return uriFor(f)
+    private val settings = context.getSharedPreferences("export", Context.MODE_PRIVATE)
+
+    var keepDetails: Boolean
+        get() = settings.getBoolean("details", true)
+        set(on) = settings.edit().putBoolean("details", on).apply()
+
+    /** Writes the JPEG, with the camera details of the photo called [name] if the user keeps them. */
+    private fun write(picture: Bitmap, name: String, to: File) {
+        to.outputStream().use { if (!picture.compress(Bitmap.CompressFormat.JPEG, 95, it)) throw IOException("Could not write image") }
+        if (keepDetails) CameraDetails.copy(File(folder, name), to, picture.width, picture.height)
     }
 
-    fun saveToGallery(picture: Bitmap): Uri {
+    fun shareFile(picture: Bitmap, name: String): Uri = uriFor(File(shared, "photo.jpg").also { write(picture, name, it) })
+
+    fun saveToGallery(picture: Bitmap, name: String): Uri {
         val resolver = context.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "Kapalens_${System.currentTimeMillis()}.jpg")
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Kapalens")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: throw IOException("Gallery unavailable")
+        val finished = File(context.cacheDir, "saving.jpg")
         try {
-            val ok = resolver.openOutputStream(uri)?.use { picture.compress(Bitmap.CompressFormat.JPEG, 95, it) }
-            if (ok != true) throw IOException("Could not write image")
-            resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
-            return uri
-        } catch (e: Exception) {
-            resolver.delete(uri, null, null)
-            throw e
+            write(picture, name, finished)
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, "Kapalens_${System.currentTimeMillis()}.jpg")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Kapalens")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: throw IOException("Gallery unavailable")
+            try {
+                val out = resolver.openOutputStream(uri) ?: throw IOException("Could not write image")
+                out.use { to -> finished.inputStream().use { it.copyTo(to) } }
+                resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+                return uri
+            } catch (e: Exception) {
+                resolver.delete(uri, null, null)
+                throw e
+            }
+        } finally {
+            finished.delete()
         }
     }
 
@@ -154,11 +199,9 @@ class PhotoStore(private val context: Context) {
 
     /** Deletes photo copies that nothing refers to any more. */
     @Synchronized fun prune(keep: Set<String>) {
-        folder.listFiles()?.filter { it.extension == "jpg" && it.name !in keep }?.forEach { it.delete() }
+        folder.listFiles()?.filter { !it.name.startsWith("edit.json") && it.name !in keep }?.forEach { it.delete() }
     }
 
     private fun floats(vararg v: Float) = JSONArray(v.map { it.toDouble() })
     private fun JSONArray.f(i: Int) = getDouble(i).toFloat()
-
-    companion object { const val EXPORT_EDGE = 4096 }
 }

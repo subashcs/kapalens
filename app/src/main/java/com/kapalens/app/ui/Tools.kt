@@ -104,13 +104,18 @@ private fun Chip(label: String, on: Boolean, mark: Boolean = false, click: () ->
     if (mark) Box(Modifier.size(6.dp).background(if (on) Color(0xFFB36A00) else Safelight, CircleShape))
 }
 
+/** [recommended] marks a choice that suits the open photo. */
 @Composable
-private fun Thumb(label: String, picture: Bitmap?, on: Boolean, click: () -> Unit) = Column(
+private fun Thumb(label: String, picture: Bitmap?, on: Boolean, recommended: Boolean = false, click: () -> Unit) = Column(
     Modifier.width(76.dp).selectable(on, role = Role.RadioButton, onClick = click),
     Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
 ) {
     Box(Modifier.size(76.dp).background(Edge).then(if (on) Modifier.border(3.dp, Safelight) else Modifier)) {
         if (picture != null) Image(remember(picture) { picture.asImageBitmap() }, null, Modifier.fillMaxSize().padding(if (on) 3.dp else 0.dp))
+        if (recommended) Box(
+            Modifier.align(Alignment.TopEnd).padding(6.dp).size(6.dp).background(Safelight, CircleShape)
+                .semantics { contentDescription = "Recommended" },
+        )
     }
     Text(label, color = if (on) Safelight else Dim, fontSize = 13.sp, maxLines = 1, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
 }
@@ -160,9 +165,10 @@ private fun Panel(content: @Composable () -> Unit) =
 @Composable
 fun FilterTools(vm: EditorViewModel) = Panel {
     val look = vm.doc.look
+    val recommended = vm.analysis?.recommendedFilters.orEmpty()
     Strip {
         PhotoFilter.entries.forEach { f ->
-            Thumb(f.label, vm.filterThumbs[f], f == look.filter) {
+            Thumb(f.label, vm.filterThumbs[f], f == look.filter, recommended = f in recommended) {
                 if (f != look.filter) { vm.checkpoint(); vm.setLook(vm.doc.look.copy(filter = f, strength = 1f)) }
             }
         }
@@ -177,7 +183,10 @@ fun AdjustTools(vm: EditorViewModel) = Panel {
     val a = vm.doc.look.adjust
     Strip { Adj.entries.forEach { Chip(it.label, it == chosen, a[it] != 0f) { chosen = it } } }
     Dial(vm, chosen.label, a[chosen], chosen.signed) { v -> vm.setLook(vm.doc.look.let { it.copy(adjust = it.adjust.with(chosen, v)) }) }
-    TextButton({ vm.checkpoint(); vm.setLook(vm.doc.look.copy(adjust = Adjust())) }, enabled = a != Adjust()) { Text("Reset all") }
+    Row {
+        TextButton(vm::applyAutoEnhance, enabled = vm.analysis != null) { Text("Auto") }
+        TextButton({ vm.checkpoint(); vm.setLook(vm.doc.look.copy(adjust = Adjust())) }, enabled = a != Adjust()) { Text("Reset all") }
+    }
 }
 
 @Composable

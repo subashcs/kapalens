@@ -23,9 +23,11 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -34,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,6 +73,7 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
     val scope = rememberCoroutineScope()
     var tool by rememberSaveable { mutableStateOf(Tool.FILTERS) }
     var ratio by rememberSaveable { mutableStateOf(Ratio.FREE) }
+    var options by rememberSaveable { mutableStateOf(false) }
     var writing by rememberSaveable { mutableStateOf<Long?>(null) }
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { if (it != null) vm.setOverlay(it) }
 
@@ -125,6 +129,7 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
             Spacer(Modifier.weight(1f))
             TextButton(vm::undo, enabled = vm.canUndo) { Text("Undo") }
             TextButton(vm::redo, enabled = vm.canRedo) { Text("Redo") }
+            IconButton({ options = true }) { Icon(Icons.Filled.Settings, "Save and share options", tint = Chalk) }
             IconButton({ vm.share(::send) }) { Icon(Icons.Filled.Share, "Share", tint = Chalk) }
             Button({ save() }, Modifier.padding(start = 4.dp, end = 8.dp), shape = RoundedCornerShape(6.dp)) {
                 Text("Save", fontWeight = FontWeight.Bold)
@@ -141,6 +146,7 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
         }
     }
 
+    if (options) ExportOptions(vm) { options = false }
     writing?.let { id ->
         val item = vm.doc.texts.find { it.id == id }
         if (item != null || id == NEW_TEXT) TextDialog(item?.text.orEmpty(), { writing = null }) { words ->
@@ -149,6 +155,28 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
             else if (words != item.text) { vm.checkpoint(); vm.setText(item.copy(text = words)) }
         }
     }
+}
+
+@Composable
+private fun ExportOptions(vm: EditorViewModel, close: () -> Unit) = AlertDialog(
+    onDismissRequest = close,
+    title = { Text("Save and share options") },
+    text = {
+        Option("Keep camera details", "Date, camera, lens, exposure, author and copyright. Location is never included.", vm.keepDetails, vm::chooseDetails)
+    },
+    confirmButton = { TextButton(close) { Text("Done") } },
+)
+
+@Composable
+private fun Option(label: String, about: String, on: Boolean, change: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = change).padding(vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+        Text(label, fontWeight = FontWeight.Medium)
+        Text(about, color = Dim)
+    }
+    Switch(on, null)
 }
 
 @Composable

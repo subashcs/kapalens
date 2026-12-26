@@ -7,7 +7,7 @@
 ## Core Principles
 
 1. **Lightweight & offline-first**: No network access, accounts, ads, analytics, or runtime permissions. Do not add `INTERNET` permission or external SDKs without explicit owner approval.
-2. **Preview equals export**: Preview and full-resolution export must always run through the same rendering pipeline (`PhotoEngine` + `PhotoRenderer`). Never introduce a second drawing/grading path.
+2. **Preview equals export**: Preview and full-resolution export must always run through the same rendering pipeline (`PhotoEngine` + `PhotoRenderer`). Never introduce a second drawing/grading path. Never lower a photo's resolution on import, save or share; only previews and thumbnails may be reduced.
 3. **Pure Kotlin image engine**: Keep `engine/` (`PhotoEngine`, `PhotoFilter`, `Look`) free of Android framework imports so grading math stays fast and testable in plain JVM unit tests.
 4. **Non-destructive editing**: All edits live in `EditDoc` (`Framing`, `Look`, `overlay`, `texts`). Framing and text coordinates are normalized fractions (`0f..1f`), never raw pixels.
 5. **Undo hygiene**: Call `vm.checkpoint()` once before a discrete edit or once at the start of a continuous drag (slider, curve point, crop handle, text gesture) so undo/redo stays clean.

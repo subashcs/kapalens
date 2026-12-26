@@ -13,6 +13,7 @@ import com.kapalens.app.engine.Pt
 import com.kapalens.app.engine.STRAIGHT
 import com.kapalens.app.model.Crop
 import com.kapalens.app.model.Framing
+import com.kapalens.app.render.FramedRows
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -123,5 +124,76 @@ class EditorTest {
         }
         assertEquals(1f, Crop.centred(2f).width, 1e-4f)
         assertEquals(.5f, Crop.centred(2f).height, 1e-4f)
+    }
+
+    @Test
+    fun analyzerLiftsUnderexposedImage() {
+        val dark = IntArray(64 * 64) { 0xFF202020.toInt() }
+        val result = com.kapalens.app.engine.PhotoAnalyzer.analyze(dark)
+        assertTrue("Expected positive exposure lift", result.autoAdjust[Adj.EXPOSURE] > 0.1f)
+        assertTrue("Expected non-empty recommendations", result.recommendedFilters.isNotEmpty())
+    }
+
+    @Test
+    fun analyzerRecoversOverexposedImage() {
+        val bright = IntArray(64 * 64) { 0xFFF2F2F2.toInt() }
+        val result = com.kapalens.app.engine.PhotoAnalyzer.analyze(bright)
+        assertTrue("Expected negative exposure or highlight recovery",
+            result.autoAdjust[Adj.EXPOSURE] < -0.1f || result.autoAdjust[Adj.HIGHLIGHTS] < -0.1f)
+    }
+
+    @Test
+    fun analyzerNeutralizesCoolBlueCast() {
+        val cool = IntArray(64 * 64) { 0xFF6070A0.toInt() }
+        val result = com.kapalens.app.engine.PhotoAnalyzer.analyze(cool)
+        assertTrue("Expected positive warmth correction for blue cast", result.autoAdjust[Adj.WARMTH] > 0.05f)
+    }
+
+    // ---- Full-size export in strips ----
+
+    private fun inStrips(src: IntArray, w: Int, h: Int, look: Look, over: IntArray?, step: Int): IntArray {
+        val margin = PhotoEngine.reach(w, h, look)
+        val out = IntArray(w * h)
+        for (from in 0 until h step step) {
+            val to = minOf(from + step, h)
+            val first = maxOf(from - margin, 0)
+            val last = minOf(to + margin, h)
+            fun held(px: IntArray) = px.copyOfRange(first * w, last * w)
+            PhotoEngine.strip(held(src), w, h, first, from, to, look, over?.let(::held))!!.copyInto(out, from * w)
+        }
+        return out
+    }
+
+    @Test fun stripsMatchTheWholeImageExactly() {
+        // Tall enough for sharpening and RGB shift to reach several rows.
+        val w = 1300
+        val h = 1700
+        val random = java.util.Random(4)
+        val src = IntArray(w * h) { random.nextInt() or (255 shl 24) }
+        val over = IntArray(w * h) { random.nextInt() or (255 shl 24) }
+        val all = Adjust(List(Adj.entries.size) { .7f })
+        for (e in Effect.entries) {
+            val look = Look(PhotoFilter.HONEY, adjust = all, effect = e, effectAmount = 1f)
+            val whole = PhotoEngine.apply(src, w, h, look, over)!!
+            for (step in listOf(97, 640)) assertArrayEquals("${e.label} $step", whole, inStrips(src, w, h, look, over, step))
+        }
+    }
+
+    @Test fun framedRowsTurnFlipAndCropLikeTheEditor() {
+        // Pixels are numbered:  0 1 2
+        //                       3 4 5
+        val read = { x: Int, y: Int, w: Int, h: Int -> IntArray(w * h) { (y + it / w) * 3 + x + it % w } }
+        fun all(f: Framing) = FramedRows(3, 2, f, read).let { v -> (0 until v.height).flatMap { v.rows(it, 1).toList() } }
+        assertEquals(listOf(0, 1, 2, 3, 4, 5), all(Framing()))
+        assertEquals(listOf(3, 0, 4, 1, 5, 2), all(Framing(turns = 1)))
+        assertEquals(listOf(5, 4, 3, 2, 1, 0), all(Framing(turns = 2)))
+        assertEquals(listOf(2, 5, 1, 4, 0, 3), all(Framing(turns = 3)))
+        assertEquals(listOf(2, 1, 0, 5, 4, 3), all(Framing(flip = true)))
+        assertEquals(listOf(0, 3, 1, 4, 2, 5), all(Framing(turns = 1, flip = true)))
+        assertEquals(listOf(4, 5), all(Framing(crop = Crop(1 / 3f, .5f, 1f, 1f))))
+        for (turns in 0..3) for (flip in listOf(false, true)) {
+            val v = FramedRows(3, 2, Framing(turns, flip), read)
+            assertEquals(all(Framing(turns, flip)), v.rows(0, v.height).toList())
+        }
     }
 }

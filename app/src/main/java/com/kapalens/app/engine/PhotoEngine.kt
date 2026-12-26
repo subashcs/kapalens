@@ -24,28 +24,50 @@ object PhotoEngine {
         src: IntArray, w: Int, h: Int, look: Look, overlay: IntArray? = null, active: () -> Boolean = { true },
     ): IntArray? {
         require(w > 0 && h > 0 && src.size >= w * h) { "Bad image size" }
-        require(overlay == null || overlay.size >= w * h) { "Bad overlay size" }
+        return strip(src, w, h, 0, 0, h, look, overlay, active)
+    }
+
+    /** How many rows above and below a strip can affect it. */
+    fun reach(w: Int, h: Int, look: Look): Int {
         val unit = min(w, h) / 1080f
-        var now = IntArray(w * h)
-        grade(src, now, w, h, look, overlay)
+        val sharp = if (look.adjust[Adj.SHARPNESS] > 0f) sharpenReach(unit) else 0
+        return sharp + if (look.effect == Effect.SPLIT) splitRows(look.effectAmount, h) else 0
+    }
+
+    /**
+     * Rows [from] until [to] of a [w] x [h] image, so a huge photo never has to be unpacked all at once.
+     * [src] and [overlay] start at row [first], and must hold [reach] extra rows on each side where the image has them.
+     */
+    fun strip(
+        src: IntArray, w: Int, h: Int, first: Int, from: Int, to: Int, look: Look, overlay: IntArray? = null, active: () -> Boolean = { true },
+    ): IntArray? {
+        val held = min(src.size / w, h - first)
+        val margin = reach(w, h, look)
+        require(from in first until to && to <= h) { "Bad strip" }
+        require(first <= max(from - margin, 0) && first + held >= min(to + margin, h)) { "Strip needs more rows around it" }
+        require(overlay == null || overlay.size >= w * held) { "Bad overlay size" }
+        val unit = min(w, h) / 1080f
+        var now = IntArray(w * held)
+        grade(src, now, w, held, look, overlay)
         if (!active()) return null
 
         val sharp = look.adjust[Adj.SHARPNESS]
         val effect = look.effect != Effect.NONE && look.effectAmount > 0f
         if (sharp > 0f || effect) {
-            var spare = IntArray(w * h)
+            var spare = IntArray(w * held)
             if (sharp > 0f) {
-                sharpen(now, spare, w, h, sharp * 1.6f, unit)
+                sharpen(now, spare, w, held, sharp * 1.6f, unit)
                 val t = now; now = spare; spare = t
                 if (!active()) return null
             }
             if (effect) {
-                effect(now, spare, w, h, look.effect, look.effectAmount, unit)
+                effect(now, spare, w, h, first, held, look.effect, look.effectAmount, unit)
                 now = spare
                 if (!active()) return null
             }
         }
-        finish(now, w, h, look.adjust[Adj.VIGNETTE], look.adjust[Adj.GRAIN], unit)
+        if (from != first || to != first + held) now = now.copyOfRange((from - first) * w, (to - first) * w)
+        finish(now, w, h, from, to - from, look.adjust[Adj.VIGNETTE], look.adjust[Adj.GRAIN], unit)
         return if (active()) now else null
     }
 
@@ -230,8 +252,11 @@ object PhotoEngine {
 
     // ---- Detail and effects ----
 
+    private fun sharpenReach(unit: Float) = (unit * 1.2f).roundToInt().coerceAtLeast(1)
+    private fun splitRows(amount: Float, h: Int) = (.005f * amount * h).roundToInt()
+
     private fun sharpen(src: IntArray, out: IntArray, w: Int, h: Int, amount: Float, unit: Float) {
-        val d = (unit * 1.2f).roundToInt().coerceAtLeast(1)
+        val d = sharpenReach(unit)
         rows(h) { row ->
             val up = max(row - d, 0) * w
             val down = min(row + d, h - 1) * w
@@ -246,9 +271,11 @@ object PhotoEngine {
         }
     }
 
-    private fun effect(src: IntArray, out: IntArray, w: Int, h: Int, effect: Effect, amount: Float, unit: Float) = rows(h) { row ->
+    private fun effect(
+        src: IntArray, out: IntArray, w: Int, h: Int, first: Int, held: Int, effect: Effect, amount: Float, unit: Float,
+    ) = rows(held) { row ->
         val o = row * w
-        val v = (row + .5f) / h
+        val v = (first + row + .5f) / h
         fun at(x: Int) = src[o + x.coerceIn(0, w - 1)]
         when (effect) {
             Effect.NONE -> System.arraycopy(src, o, out, o, w)
@@ -265,9 +292,9 @@ object PhotoEngine {
             }
             Effect.SPLIT -> {
                 val dx = (.018f * amount * w).roundToInt()
-                val dy = (.005f * amount * h).roundToInt()
+                val dy = splitRows(amount, h)
                 val up = (row - dy).coerceAtLeast(0) * w
-                val down = (row + dy).coerceAtMost(h - 1) * w
+                val down = (row + dy).coerceAtMost(held - 1) * w
                 for (x in 0 until w) {
                     out[o + x] = join(src[up + max(x - dx, 0)], src[o + x], src[down + min(x + dx, w - 1)])
                 }
@@ -327,11 +354,12 @@ object PhotoEngine {
         }
     }
 
-    private fun finish(px: IntArray, w: Int, h: Int, vignette: Float, grain: Float, unit: Float) {
+    private fun finish(px: IntArray, w: Int, h: Int, first: Int, count: Int, vignette: Float, grain: Float, unit: Float) {
         if (vignette <= 0f && grain <= 0f) return
         val cell = max(1.5f * unit, .5f)
-        rows(h) { row ->
-            val dy = (row + .5f) / h * 2f - 1f
+        rows(count) { row ->
+            val y = first + row
+            val dy = (y + .5f) / h * 2f - 1f
             for (x in 0 until w) {
                 val p = px[row * w + x]
                 val dx = (x + .5f) / w * 2f - 1f
@@ -342,7 +370,7 @@ object PhotoEngine {
                 val b = (p and 255) / 255f * k
                 val l = luma(r, g, b)
                 // Strongest in midtones, as on film.
-                val n = if (grain > 0f) (smoothNoise(x / cell, row / cell) - .5f) * grain * .5f * (.35f + 2.6f * l * (1f - l)) else 0f
+                val n = if (grain > 0f) (smoothNoise(x / cell, y / cell) - .5f) * grain * .5f * (.35f + 2.6f * l * (1f - l)) else 0f
                 px[row * w + x] = pack(r + n, g + n, b + n)
             }
         }
