@@ -8,7 +8,7 @@
 
 1. **Lightweight & offline-first**: No network access, accounts, ads, analytics, or runtime permissions. Do not add `INTERNET` permission or external SDKs without explicit owner approval.
 2. **Preview equals export**: Preview and full-resolution export must always run through the same rendering pipeline (`PhotoEngine` + `PhotoRenderer`). Never introduce a second drawing/grading path. Never lower a photo's resolution on import, save or share; only previews and thumbnails may be reduced.
-3. **Pure Kotlin image engine**: Keep `engine/` (`PhotoEngine`, `PhotoFilter`, `Look`) free of Android framework imports so grading math stays fast and testable in plain JVM unit tests.
+3. **Pure Kotlin image engine**: Keep `engine/` (`PhotoEngine`, `PhotoAnalyzer`, `PhotoFilter`, `Look`, `Histogram`) free of Android framework imports so grading math stays fast and testable in plain JVM unit tests.
 4. **Non-destructive editing**: All edits live in `EditDoc` (`Framing`, `Look`, `overlay`, `texts`). Framing and text coordinates are normalized fractions (`0f..1f`), never raw pixels.
 5. **Undo hygiene**: Call `vm.checkpoint()` once before a discrete edit or once at the start of a continuous drag (slider, curve point, crop handle, text gesture) so undo/redo stays clean.
 6. **Protect secrets**: Never commit `keystore.properties`, keystores, or `local.properties`. Never change `applicationId` or publish builds without explicit owner approval.
@@ -17,11 +17,11 @@
 
 All Kotlin sources live under `app/src/main/java/com/kapalens/app/`:
 
-- `engine/` — Pure-Kotlin pixel grading (`PhotoEngine.kt`), filter recipes (`PhotoFilter.kt`), and grading state (`Look.kt`: adjustments, 8-band HSL, RGB/per-channel tone curves, effects, blend modes).
+- `engine/` — Pure-Kotlin pixel grading (`PhotoEngine.kt`), filter recipes (`PhotoFilter.kt`), grading state (`Look.kt`: adjustments, 8-band HSL, RGB/per-channel tone curves, effects, blend modes), and preview histogram/clipping (`Histogram.kt`).
 - `model/` — Non-destructive document model (`EditDoc.kt`: `Crop`, `Framing`, `TextItem`, `EditDoc`).
 - `render/` — Single bitmap rendering pipeline (`PhotoRenderer.kt`) shared by preview and export.
 - `data/` — Local draft persistence, gallery import/export, and sharing (`PhotoStore.kt`).
-- `ui/` — Jetpack Compose darkroom-style UI (`AppRoot.kt`, `EditorScreen.kt`, `PhotoCanvas.kt`, `Tools.kt`, `Theme.kt`, `SampleScene.kt`).
+- `ui/` — Jetpack Compose darkroom-style UI (`AppRoot.kt`, `EditorScreen.kt`, `PhotoCanvas.kt`, `HistogramOverlay.kt`, `Tools.kt`, `Theme.kt`, `SampleScene.kt`). The photo uses the full canvas width. Histogram and clipping overlays stay hidden until they are turned on in Settings.
 - `EditorViewModel.kt` — Editor state, undo stack, thumbnail generation, and export orchestration.
 
 ## Build & Verification Commands

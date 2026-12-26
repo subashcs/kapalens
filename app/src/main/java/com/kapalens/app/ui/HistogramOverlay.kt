@@ -4,32 +4,20 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kapalens.app.engine.Clip
 import com.kapalens.app.engine.Histogram
 import com.kapalens.app.engine.HistogramReading
@@ -62,22 +50,6 @@ fun HistogramGraph(reading: HistogramReading?, modifier: Modifier = Modifier) {
         trace(shown.red, Color(0xFFFF5555))
         trace(shown.green, Color(0xFF55FF55))
         trace(shown.blue, Color(0xFF5599FF))
-    }
-}
-
-@Composable
-fun ClipToggle(on: Boolean, toggle: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .height(32.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (on) Chalk else Color.Transparent)
-            .border(1.dp, if (on) Chalk else Edge, RoundedCornerShape(6.dp))
-            .toggleable(on, role = Role.Switch, onValueChange = { toggle() })
-            .padding(horizontal = 10.dp),
-        Alignment.Center,
-    ) {
-        Text("Clip", color = if (on) Bench else Chalk, fontWeight = FontWeight.Medium, fontSize = 13.sp, maxLines = 1)
     }
 }
 

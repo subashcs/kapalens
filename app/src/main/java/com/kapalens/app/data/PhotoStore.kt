@@ -90,6 +90,14 @@ class PhotoStore(private val context: Context) {
         get() = settings.getBoolean("details", true)
         set(on) = settings.edit().putBoolean("details", on).apply()
 
+    var showHistogram: Boolean
+        get() = settings.getBoolean("histogram", false)
+        set(on) = settings.edit().putBoolean("histogram", on).apply()
+
+    var showClipMarks: Boolean
+        get() = settings.getBoolean("clip", false)
+        set(on) = settings.edit().putBoolean("clip", on).apply()
+
     /** Writes the JPEG, with the camera details of the photo called [name] if the user keeps them. */
     private fun write(picture: Bitmap, name: String, to: File) {
         to.outputStream().use { if (!picture.compress(Bitmap.CompressFormat.JPEG, 95, it)) throw IOException("Could not write image") }

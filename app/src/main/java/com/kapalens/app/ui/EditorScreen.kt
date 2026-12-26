@@ -149,7 +149,7 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
             Spacer(Modifier.weight(1f))
             TextButton(vm::undo, enabled = vm.canUndo) { Text("Undo") }
             TextButton(vm::redo, enabled = vm.canRedo) { Text("Redo") }
-            IconButton({ options = true }) { Icon(Icons.Filled.Settings, "Save and share options", tint = Chalk) }
+            IconButton({ options = true }) { Icon(Icons.Filled.Settings, "Settings", tint = Chalk) }
             IconButton({ vm.share(::send) }) { Icon(Icons.Filled.Share, "Share", tint = Chalk) }
             Button({ save() }, Modifier.padding(start = 4.dp, end = 8.dp), shape = RoundedCornerShape(6.dp)) {
                 Text(if (vm.selected.size > 1) "Save ${vm.selected.size}" else "Save", fontWeight = FontWeight.Bold)
@@ -170,7 +170,7 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
         }
     }
 
-    if (options) ExportOptions(vm) { options = false }
+    if (options) SettingsDialog(vm) { options = false }
     writing?.let { id ->
         val item = vm.doc.texts.find { it.id == id }
         if (item != null || id == NEW_TEXT) TextDialog(item?.text.orEmpty(), { writing = null }) { words ->
@@ -182,11 +182,15 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
 }
 
 @Composable
-private fun ExportOptions(vm: EditorViewModel, close: () -> Unit) = AlertDialog(
+private fun SettingsDialog(vm: EditorViewModel, close: () -> Unit) = AlertDialog(
     onDismissRequest = close,
-    title = { Text("Save and share options") },
+    title = { Text("Settings") },
     text = {
-        Option("Keep camera details", "Date, camera, lens, exposure, author and copyright. Location is never included.", vm.keepDetails, vm::chooseDetails)
+        Column {
+            Option("Histogram", "Show the RGB graph over the photo.", vm.showHistogram, vm::chooseHistogram)
+            Option("Clipping", "Mark lost shadows in blue and lost highlights in red.", vm.showClipMarks, vm::chooseClipMarks)
+            Option("Keep camera details", "Date, camera, lens, exposure, author and copyright. Location is never included.", vm.keepDetails, vm::chooseDetails)
+        }
     },
     confirmButton = { TextButton(close) { Text("Done") } },
 )

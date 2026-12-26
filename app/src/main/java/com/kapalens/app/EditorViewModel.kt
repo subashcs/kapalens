@@ -65,7 +65,10 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     var message by mutableStateOf<String?>(null)
     var selectedText by mutableStateOf<Long?>(null)
     var cropping by mutableStateOf(false)
-    var showClipMarks by mutableStateOf(false)
+    var showHistogram by mutableStateOf(store.showHistogram); private set
+    var showClipMarks by mutableStateOf(store.showClipMarks); private set
+    fun chooseHistogram(on: Boolean) { showHistogram = on; store.showHistogram = on }
+    fun chooseClipMarks(on: Boolean) { showClipMarks = on; store.showClipMarks = on }
     var canUndo by mutableStateOf(false); private set
     var canRedo by mutableStateOf(false); private set
     var preview by mutableStateOf<Preview?>(null); private set
@@ -244,7 +247,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (failed > 0) message = if (failed == 1) "1 photo couldn't be opened." else "$failed photos couldn't be opened."
             history.clear(); flags()
-            selectedText = null; preview = null; clearReadings(); cropping = false; showClipMarks = false; isolated = false
+            selectedText = null; preview = null; clearReadings(); cropping = false; isolated = false
             batch = Batch(opened)
             open = opened.first().photo
             selected = opened.mapNotNull { it.photo }.toSet()
@@ -374,7 +377,6 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         hasDraft = doc.photo != null
         selectedText = null
         cropping = false
-        showClipMarks = false
         editing = false
         isolated = false
         // Stopped so a late result cannot bring the analysis back; begin() starts it again.

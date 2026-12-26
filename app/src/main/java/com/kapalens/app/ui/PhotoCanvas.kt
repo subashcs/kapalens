@@ -11,7 +11,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -53,26 +52,24 @@ fun PhotoCanvas(vm: EditorViewModel, shape: Float?, textMode: Boolean, modifier:
     val reading: HistogramReading? = if (comparing) vm.originalReading else vm.editReading
     val image = remember(picture) { picture.asImageBitmap() }
     BoxWithConstraints(modifier) {
-        val histSlot = 108.dp
         val aspect = picture.width.toFloat() / picture.height
-        val width = minOf((maxWidth - histSlot).coerceAtLeast(0.dp), maxHeight * aspect)
+        val width = minOf(maxWidth, maxHeight * aspect)
         val height = width / aspect
-        // Prefer a centred photo, then slide it left only far enough to clear the graph.
-        val left = minOf((maxWidth - width) / 2, (maxWidth - histSlot - width).coerceAtLeast(0.dp))
+        val left = (maxWidth - width) / 2
         val top = (maxHeight - height) / 2
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.offset(left, top).size(width, height)) {
                 Image(image, if (comparing) "Original photo" else "Your edited photo", Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                 if (vm.showClipMarks) ClipMarks(reading)
+                if (vm.showHistogram) HistogramGraph(
+                    reading,
+                    Modifier.align(if (vm.cropping) Alignment.TopCenter else Alignment.TopEnd).padding(6.dp),
+                )
                 when {
                     shown.whole && vm.cropping -> CropFrame(vm, shape)
                     shown.whole -> Unit
                     else -> TextLayer(vm, textMode, comparing, { comparing = it }, onEditText)
                 }
-            }
-            Column(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp), horizontalAlignment = Alignment.End) {
-                HistogramGraph(reading)
-                ClipToggle(vm.showClipMarks, { vm.showClipMarks = !vm.showClipMarks }, Modifier.padding(top = 6.dp))
             }
         }
     }

@@ -8,6 +8,7 @@ Kapalens focuses on fast, non-destructive colour grading, cropping, and essentia
 
 - **Curated & Intelligent Filters** — Film, everyday, moody, and monochrome colour recipes with adjustable strength and hold-to-compare original.
 - **Core Tonal Adjustments** — Exposure, Contrast, Highlights, Shadows, Warmth, Tint, Saturation, Fade, Sharpness, Grain, and Vignette.
+- **Histogram & Clipping** — Optional RGB histogram and clipping marks over the photo. Both stay hidden until they are turned on in Settings.
 - **Pro Colour Grading** — 8-band HSL (Hue, Saturation, Luminance per colour family) and interactive RGB + per-channel Tone Curves.
 - **Crop & Framing** — Freeform and aspect-locked crops (`Original`, `1:1`, `4:5`, `3:4`, `9:16`, `16:9`, `3:2`), plus rotate and flip.
 - **Creative Extras** — Subtle optical/film effects (RGB shift, light leaks, VHS, glitch), double-exposure blending (`Screen`, `Lighten`, `Multiply`, `Overlay`), and clean text overlays.

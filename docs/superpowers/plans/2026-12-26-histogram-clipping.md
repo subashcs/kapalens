@@ -2,7 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Show a live RGB histogram and clipping marks on the open photo so a photographer can judge exposure while grading.
+**Goal:** Show a live RGB histogram beside the open photo so a photographer can judge exposure while grading. Clipping marks appear only when Clip is on.
+
+**Follow-up after the first build:** the graph moved from the top of the photo to the right of the canvas, and clipping marks now stay hidden until Clip is turned on. A later follow-up put Histogram and Clipping in Settings, drew both overlays over the photo, and gave the photo the full canvas width. Current behaviour is in [the design spec](../specs/2026-12-26-histogram-clipping-design.md).
 
 **Architecture:** `Histogram.read` measures preview pixels in pure Kotlin and returns RGB bins plus a per-pixel clip map. `EditorViewModel` measures `before` and `after` after each preview render. `PhotoCanvas` draws the marks and the graph. Export stays on `PhotoRenderer.finish` and never sees the overlay.
 
