@@ -1,8 +1,8 @@
-# Pagetoon: status and backlog
+# Kapalens: status and backlog
 
 _Last checked: 25 December 2026. Product scope is in [PLAN.md](../PLAN.md)._
 
-Pagetoon is an Android app that turns 1-4 photos into a finished comic page, entirely on the phone.
+Kapalens is an Android app that turns 1-4 photos into a finished comic page, entirely on the phone.
 
 **Where it stands:** all version 1 features are coded and the debug app builds. It has never been run on a phone or emulator, 1 of 7 unit tests fails, and nothing has been prepared for the Play Store. Treat every feature as unverified until task T3 is done.
 
@@ -39,9 +39,9 @@ Needs JDK 17 and Android SDK 36, with `sdk.dir` set in `local.properties` (not c
 | Storage | Photo import, auto-saved draft, gallery save, sharing | `data/PhotoStore.kt` | Compiles only |
 | Editor logic | Undo (40 steps), rendering, export at 2160 px wide | `EditorViewModel.kt` | Compiles only |
 | Screens | Home and editor, with a side-by-side view for wide screens | `ui/` | Compiles only |
-| Identity | Name, app ID `com.pagetoon.app`, launcher icon | `app/build.gradle.kts`, `res/` | Name and ID confirmed in the built app; icon not viewed |
+| Identity | Name, app ID `com.kapalens.app`, launcher icon | `app/build.gradle.kts`, `res/` | Name and ID confirmed in the built app; icon not viewed |
 
-Paths are under `app/src/main/java/com/pagetoon/app/`, except the Identity row.
+Paths are under `app/src/main/java/com/kapalens/app/`, except the Identity row.
 
 **Decisions made**
 
@@ -87,7 +87,7 @@ Q1-Q4 come from reading the code. Confirm each one before fixing it.
 
 | ID | Task | Done when | Size | Needs |
 |---|---|---|---|---|
-| R1 | **Owner:** search trademarks for "Pagetoon" and confirm the app ID. It cannot change after publishing | Name and ID confirmed | S | - |
+| R1 | **Owner:** search trademarks for "Kapalens" and confirm the app ID. It cannot change after publishing | Name and ID confirmed | S | - |
 | R2 | **Owner:** open a Play developer account. Personal accounts created after 13 November 2023 need [12 testers for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) | Account verified and testers recruited | M | - |
 | R3 | **Owner:** create the upload key and `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), and back both up | A signed release builds | S | R1 |
 | R4 | Test the release build. It strips unused code and has never been built | `./gradlew bundleRelease` works and T3's flows pass on the release version | S | T3, R3 |

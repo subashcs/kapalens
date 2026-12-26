@@ -1,4 +1,4 @@
-package com.leelens.app
+package com.kapalens.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -6,17 +6,17 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import com.leelens.app.ui.AppRoot
-import com.leelens.app.ui.LeelensTheme
+import com.kapalens.app.ui.AppRoot
+import com.kapalens.app.ui.KapalensTheme
 
 class MainActivity : ComponentActivity() {
     private val vm: EditorViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val clear = android.graphics.Color.TRANSPARENT
-        enableEdgeToEdge(SystemBarStyle.light(clear, clear), SystemBarStyle.light(clear, clear))
+        enableEdgeToEdge(SystemBarStyle.dark(clear), SystemBarStyle.dark(clear))
         super.onCreate(savedInstanceState)
-        setContent { LeelensTheme { AppRoot(vm) } }
+        setContent { KapalensTheme { AppRoot(vm) } }
     }
 
     override fun onStop() {

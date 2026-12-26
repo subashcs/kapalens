@@ -11,11 +11,11 @@ val keystoreFile = rootProject.file("keystore.properties")
 val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) } }
 
 android {
-    namespace = "com.leelens.app"
+    namespace = "com.kapalens.app"
     compileSdk = 36
     defaultConfig {
-        // Permanent once published. Change it before the first Play upload if you own a domain.
-        applicationId = "com.leelens.app"
+        // Permanent once published. Matches kapalens.com — own that domain before the first Play upload.
+        applicationId = "com.kapalens.app"
         minSdk = 29
         targetSdk = 36
         versionCode = 1
