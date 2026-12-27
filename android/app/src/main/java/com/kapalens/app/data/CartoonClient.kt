@@ -21,7 +21,7 @@ class CartoonClient {
             if (cancelled()) return null
             progress("Trying cartoon model ${i + 1} of ${SOURCES.size}")
             val result = runCatching { source.run(jpeg, cancelled) }.getOrNull()
-            if (result != null && result.size > 32) return result
+            if (result != null && looksLikeImage(result)) return result
         }
         return null
     }
@@ -31,16 +31,7 @@ class CartoonClient {
     }
 
     private companion object {
-        const val PROMPT =
-            "Turn this photo into a cinematic superhero movie cartoon still. Keep the same person, pose, clothing and background. Bold ink outlines, saturated comic colours, dramatic lighting, no text, no logo."
-
         val SOURCES = listOf(
-            Source { jpeg, cancelled ->
-                Kontext.run(jpeg, cancelled)
-            },
-            Source { jpeg, cancelled ->
-                Qwen.run(jpeg, cancelled)
-            },
             Source { jpeg, cancelled ->
                 GradioSpace(
                     root = "https://tandrima16-anime-style-converter.hf.space",
@@ -50,48 +41,45 @@ class CartoonClient {
             },
             Source { jpeg, cancelled ->
                 GradioSpace(
-                    root = "https://akhaliq-animeganv2.hf.space",
-                    endpoint = "convert",
-                    payload = { file -> JSONArray().put(file).put("Version 2") },
+                    root = "https://yangyyyy-cartoonize.hf.space",
+                    api = "",
+                    endpoint = "transfer",
+                    payload = { file -> JSONArray().put(file).put("Kon Satoshi") },
                 ).run(jpeg, cancelled)
             },
             Source { jpeg, cancelled ->
                 GradioSpace(
-                    root = "https://amerabudhaim-anime-converter.hf.space",
-                    endpoint = "convert_image",
-                    payload = { file -> JSONArray().put(file) },
+                    root = "https://tandrima16-anime-style-converter.hf.space",
+                    endpoint = "animegan_convert",
+                    payload = { file -> JSONArray().put(file).put("🌸 Shinkai (Your Name)") },
+                ).run(jpeg, cancelled)
+            },
+            Source { jpeg, cancelled ->
+                GradioSpace(
+                    root = "https://tandrima16-anime-style-converter.hf.space",
+                    endpoint = "animegan_convert",
+                    payload = { file -> JSONArray().put(file).put("🍃 Hayao (Ghibli)") },
+                ).run(jpeg, cancelled)
+            },
+            Source { jpeg, cancelled ->
+                GradioSpace(
+                    root = "https://yangyyyy-cartoonize.hf.space",
+                    api = "",
+                    endpoint = "transfer",
+                    payload = { file -> JSONArray().put(file).put("Hayao") },
+                ).run(jpeg, cancelled)
+            },
+            Source { jpeg, cancelled ->
+                PredictSpace("https://thankgod-anime-gan.hf.space").run(jpeg, cancelled)
+            },
+            Source { jpeg, cancelled ->
+                GradioSpace(
+                    root = "https://sfxuchk-cartoonizer.hf.space",
+                    endpoint = "cartoonize_process",
+                    payload = { file -> JSONArray().put(file).put(8) },
                 ).run(jpeg, cancelled)
             },
         )
-    }
-
-    private object Kontext {
-        fun run(jpeg: ByteArray, cancelled: () -> Boolean) = GradioSpace(
-            root = "https://black-forest-labs-flux-1-kontext-dev.hf.space",
-            endpoint = "infer",
-            payload = { file ->
-                JSONArray().put(file).put(PROMPT).put(0).put(true).put(2.5).put(20)
-            },
-        ).run(jpeg, cancelled)
-    }
-
-    private object Qwen {
-        fun run(jpeg: ByteArray, cancelled: () -> Boolean) = GradioSpace(
-            root = "https://qwen-qwen-image-edit-2511.hf.space",
-            endpoint = "infer",
-            payload = { file ->
-                JSONArray()
-                    .put(JSONArray().put(file))
-                    .put(PROMPT)
-                    .put(0)
-                    .put(true)
-                    .put(4.0)
-                    .put(20)
-                    .put(768)
-                    .put(768)
-                    .put(true)
-            },
-        ).run(jpeg, cancelled)
     }
 }
 
@@ -99,6 +87,7 @@ private class GradioSpace(
     private val root: String,
     private val endpoint: String,
     private val payload: (JSONObject) -> JSONArray,
+    private val api: String = "/gradio_api",
 ) {
     fun run(jpeg: ByteArray, cancelled: () -> Boolean): ByteArray? {
         if (cancelled()) return null
@@ -108,11 +97,11 @@ private class GradioSpace(
             .put("path", path)
             .put("orig_name", "photo.jpg")
             .put("meta", JSONObject().put("_type", "gradio.FileData"))
-        val event = postJson("$root/gradio_api/call/$endpoint", JSONObject().put("data", payload(file)).toString())
+        val event = postJson("$root$api/call/$endpoint", JSONObject().put("data", payload(file)).toString())
             ?.let { JSONObject(it).optString("event_id") }
             ?.takeIf { it.isNotEmpty() } ?: return null
         if (cancelled()) return null
-        val sse = readSse("$root/gradio_api/call/$endpoint/$event") ?: return null
+        val sse = readSse("$root$api/call/$endpoint/$event") ?: return null
         val data = completeData(sse) ?: return null
         return firstImage(data)
     }
@@ -126,7 +115,7 @@ private class GradioSpace(
         body.write(jpeg)
         body.write("\r\n--$boundary--\r\n".toByteArray())
         val response = request(
-            "$root/gradio_api/upload",
+            "$root$api/upload",
             "POST",
             body.toByteArray(),
             "multipart/form-data; boundary=$boundary",
@@ -143,20 +132,25 @@ private class GradioSpace(
                 for (i in 0 until node.length()) firstImage(node.opt(i))?.let { return it }
             }
             is JSONObject -> {
-                node.optString("image_data").takeIf { it.startsWith("data:image") }?.let { return decodeDataUrl(it) }
-                node.optString("url").takeIf { it.startsWith("https://") }?.let { url -> getBytes(url)?.let { return it } }
+                node.optString("image_data").takeIf { it.startsWith("data:image") }?.let { decodeDataUrl(it) }?.let { if (looksLikeImage(it)) return it }
+                node.optString("url").takeIf { it.startsWith("https://") }?.let { url -> getBytes(url) }?.let { if (looksLikeImage(it)) return it }
                 val path = node.optString("path")
-                if (path.startsWith("/")) {
-                    getBytes("$root/gradio_api/file=$path")?.let { return it }
-                }
+                if (path.startsWith("/")) fileBytes(path)?.let { return it }
                 val keys = node.keys()
                 while (keys.hasNext()) firstImage(node.opt(keys.next()))?.let { return it }
             }
             is String -> {
-                if (node.startsWith("data:image")) return decodeDataUrl(node)
-                if (node.startsWith("https://")) return getBytes(node)
-                if (node.startsWith("/tmp/") || node.startsWith("/gradio")) return getBytes("$root/gradio_api/file=$node")
+                if (node.startsWith("data:image")) decodeDataUrl(node)?.let { if (looksLikeImage(it)) return it }
+                if (node.startsWith("https://")) getBytes(node)?.let { if (looksLikeImage(it)) return it }
+                if (node.startsWith("/tmp/") || node.startsWith("/gradio")) fileBytes(node)?.let { return it }
             }
+        }
+        return null
+    }
+
+    private fun fileBytes(path: String): ByteArray? {
+        for (prefix in listOf("$root/gradio_api/file=", "$root/file=", "$root/ca/file=", "$root$api/file=")) {
+            getBytes(prefix + path)?.let { if (looksLikeImage(it)) return it }
         }
         return null
     }
@@ -266,4 +260,56 @@ private class GradioSpace(
         val token = BuildConfig.HF_TOKEN
         if (token.isNotEmpty()) setRequestProperty("Authorization", "Bearer $token")
     }
+}
+
+/** Older Gradio Spaces that still answer `/api/predict` with a base64 image. */
+private class PredictSpace(private val root: String) {
+    fun run(jpeg: ByteArray, cancelled: () -> Boolean): ByteArray? {
+        if (cancelled()) return null
+        val dataUrl = "data:image/jpeg;base64," + Base64.encodeToString(jpeg, Base64.NO_WRAP)
+        val body = JSONObject()
+            .put("data", JSONArray().put(dataUrl))
+            .put("fn_index", 0)
+            .toString()
+        val response = request("$root/api/predict", body) ?: return null
+        val image = JSONObject(response).optJSONArray("data")?.optString(0).orEmpty()
+        if (!image.startsWith("data:image")) return null
+        val comma = image.indexOf(',')
+        if (comma < 0) return null
+        return runCatching { Base64.decode(image.substring(comma + 1), Base64.DEFAULT) }.getOrNull()
+            ?.takeIf { looksLikeImage(it) }
+    }
+
+    private fun request(url: String, json: String): String? {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20_000
+            readTimeout = 90_000
+            instanceFollowRedirects = true
+            doInput = true
+            doOutput = true
+            setRequestProperty("User-Agent", "Kapalens/1.0")
+            setRequestProperty("Content-Type", "application/json")
+            val token = BuildConfig.HF_TOKEN
+            if (token.isNotEmpty()) setRequestProperty("Authorization", "Bearer $token")
+        }
+        return try {
+            connection.outputStream.use { it.write(json.toByteArray()) }
+            if (connection.responseCode !in 200..299) return null
+            connection.inputStream.use { it.readBytes() }.decodeToString()
+        } catch (_: IOException) {
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
+
+private fun looksLikeImage(bytes: ByteArray): Boolean {
+    if (bytes.size < 32) return false
+    val jpeg = bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()
+    val png = bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() && bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte()
+    val webp = bytes[0] == 'R'.code.toByte() && bytes[1] == 'I'.code.toByte() && bytes[2] == 'F'.code.toByte() && bytes[3] == 'F'.code.toByte()
+    val gif = bytes[0] == 'G'.code.toByte() && bytes[1] == 'I'.code.toByte() && bytes[2] == 'F'.code.toByte()
+    return jpeg || png || webp || gif
 }

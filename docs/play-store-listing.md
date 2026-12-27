@@ -75,8 +75,8 @@ Play needs at least two phone screenshots. Use owned photography. Owner approves
 
 ## Release build
 
-1. Owner creates the upload keystore and local `keystore.properties` from `keystore.properties.example`.
-2. `./gradlew bundleRelease`
+1. Owner creates the upload keystore and local `android/keystore.properties` from `android/keystore.properties.example`.
+2. From `android/`, run `./gradlew bundleRelease`
 3. Upload the signed bundle to a closed testing track first.
 
 `applicationId` stays `com.kapalens.app`.

@@ -2,41 +2,54 @@
 
 ## Product Purpose
 
-**Kapalens** is a lightweight, offline-first Android app for intelligent photo filtering built for professional photographers. It focuses on fast, predictable colour grading, film-inspired filters, cropping, and essential tonal controls (in the spirit of Snapseed, VSCO, and Lightroom) — without bloat, accounts, cloud uploads, or subscriptions.
+**Kapalens** is a lightweight, offline-first photo editor for intelligent colour grading, built for professional photographers. It focuses on fast, predictable colour grading, film-inspired filters, cropping, and essential tonal controls — without bloat, accounts, cloud uploads, or subscriptions.
+
+The shared product spec is in [docs/PRODUCT.md](docs/PRODUCT.md). Android lives in `android/`, the browser app in `web/`, and the iOS app in `ios/`.
 
 ## Core Principles
 
-1. **Lightweight & offline-first**: No accounts, ads, analytics, or runtime permissions. Colour grading stays on the phone. Superhero cartoon may use `INTERNET` to try free public models, then falls back on the phone. Do not add other network use or external SDKs without explicit owner approval.
-2. **Preview equals export**: Preview and full-resolution export must always run through the same rendering pipeline (`PhotoEngine` + `PhotoRenderer`). Never introduce a second drawing/grading path. Never lower a photo's resolution on import, save or share; only previews and thumbnails may be reduced.
-3. **Pure Kotlin image engine**: Keep `engine/` (`PhotoEngine`, `PhotoAnalyzer`, `PhotoFilter`, `Look`, `Histogram`, `Mask`, `SuperheroCartoon`) free of Android framework imports so grading math stays fast and testable in plain JVM unit tests.
-4. **Non-destructive editing**: All edits live in `EditDoc` (`Framing`, `Look`, `overlay`, `texts`, `masks`). Framing, text, and mask coordinates are normalized fractions (`0f..1f`), never raw pixels.
-5. **Undo hygiene**: Call `vm.checkpoint()` once before a discrete edit or once at the start of a continuous drag (slider, curve point, crop handle, text gesture) so undo/redo stays clean.
+1. **Lightweight & offline-first**: No accounts, ads, analytics, or runtime permissions. Colour grading stays on the device. Superhero cartoon may use the network to try free public models, then falls back on the device. Do not add other network use or external SDKs without explicit owner approval.
+2. **Preview equals export**: Preview and full-resolution export must always run through the same rendering pipeline. Never introduce a second drawing/grading path. Never lower a photo's resolution on import, save or share; only previews and thumbnails may be reduced.
+3. **Pure image engine**: Keep grading math free of UI framework imports so it stays testable. Android’s reference engine is `android/app/src/main/java/com/kapalens/app/engine/`.
+4. **Non-destructive editing**: All edits live in the document (`Framing`, `Look`, overlay, texts, masks). Framing, text, and mask coordinates are normalized fractions (`0..1`), never raw pixels.
+5. **Undo hygiene**: Checkpoint once before a discrete edit or once at the start of a continuous drag.
 6. **Protect secrets**: Never commit `keystore.properties`, keystores, `local.properties`, or `.env`. Never change `applicationId` or publish builds without explicit owner approval.
 
 ## Codebase Map
 
-All Kotlin sources live under `app/src/main/java/com/kapalens/app/`:
-
-- `engine/` — Pure-Kotlin pixel grading (`PhotoEngine.kt`), filter recipes (`PhotoFilter.kt`), grading state (`Look.kt`: adjustments, 8-band HSL, RGB/per-channel tone curves, effects, blend modes), preview histogram/clipping (`Histogram.kt`), local shape masks (`Mask.kt`), and the on-device superhero cartoon fallback (`SuperheroCartoon.kt`).
-- `model/` — Non-destructive document model (`EditDoc.kt`: `Crop`, `Framing`, `TextItem`, `EditDoc` with local `masks`).
-- `render/` — Single bitmap rendering pipeline (`PhotoRenderer.kt`) shared by preview and export.
-- `data/` — Local draft persistence, gallery import/export, sharing (`PhotoStore.kt`), and the free cartoon-model fallback chain (`CartoonClient.kt`).
-- `ui/` — Jetpack Compose darkroom-style UI (`AppRoot.kt`, `EditorScreen.kt`, `PhotoCanvas.kt`, `HistogramOverlay.kt`, `Tools.kt`, `Theme.kt`, `SampleScene.kt`). Home fits the icon, wordmark, contact sheet or draft photos, and actions on one screen. While a draft is open, Continue editing sits on the draft photos. Superhero cartoon shows the finished picture with Save or Discard, and does not open the editor. The photo uses the full canvas width. Histogram and clipping overlays stay hidden until they are turned on in Settings. Full screen hides the editor chrome so the photo fills the window. It is a view control, not part of `EditDoc`. In a batch, sliding left or right on the photo opens the next or previous photo. Hold still shows the original. Crop, Text, and Local keep their own drags. Local draws rectangle, oval, or freehand masks and grades only that area.
-- `EditorViewModel.kt` — Editor state, undo stack, thumbnail generation, and export orchestration.
+- `android/` — Kotlin / Jetpack Compose app. Sources under `android/app/src/main/java/com/kapalens/app/`.
+- `web/` — Browser editor. Engine in `web/src/engine/`, UI in `web/src/`.
+- `ios/` — SwiftUI app. Engine in `ios/Kapalens/Engine/`, UI in `ios/Kapalens/`.
+- `docs/` — Status, product spec, design notes, privacy policy, Play listing.
 
 ## Build & Verification Commands
 
-Requires JDK 17 and Android SDK 36 (`sdk.dir` in `local.properties`).
+Android, from `android/`, requires JDK 17 and Android SDK 36 (`sdk.dir` in `android/local.properties`):
 
 ```bash
-./gradlew testDebugUnitTest   # Run JVM unit tests (EditorTest)
-./gradlew assembleDebug       # Build debug APK
-./gradlew installDebug        # Install on connected device/emulator
-./gradlew lintDebug           # Run Android lint
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+./gradlew installDebug
+./gradlew lintDebug
+```
+
+Web, from `web/`:
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+iOS, from `ios/`:
+
+```bash
+xcodebuild -scheme Kapalens -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
 ## Working Guidelines
 
 - Keep the UI uncluttered and responsive — prefer direct manipulation and tactile controls over nested menus.
-- Add or update unit tests in `app/src/test/java/com/kapalens/app/EditorTest.kt` whenever changing `engine/` or `model/`.
-- Run `./gradlew testDebugUnitTest` and `./gradlew assembleDebug` before considering a task complete.
+- Add or update Android unit tests in `android/app/src/test/java/com/kapalens/app/EditorTest.kt` whenever changing the Android `engine/` or `model/`.
+- Run the platform’s tests and a build before considering a task complete.
+- If a grading change lands on one platform, record any intentional difference in [suggested-improvements.md](suggested-improvements.md) or bring the other engines in line.

@@ -1,9 +1,24 @@
-.gradle/
-build/
-local.properties
-.env
-keystore.properties
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.env
+android/keystore.properties
+android/.kotlin/
 *.jks
 *.keystore
+
+# Web
+web/node_modules/
+web/dist/
+
+# iOS
+ios/DerivedData/
+ios/*.xcuserstate
+ios/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# Shared
 .idea/
-.kotlin/
+.DS_Store

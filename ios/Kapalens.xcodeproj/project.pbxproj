@@ -1,0 +1,312 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* KapalensApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* KapalensApp.swift */; };
+		A10000000000000000000002 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* Theme.swift */; };
+		A10000000000000000000003 /* EditorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* EditorModel.swift */; };
+		A10000000000000000000004 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* HomeView.swift */; };
+		A10000000000000000000005 /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* EditorView.swift */; };
+		A10000000000000000000006 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* Store.swift */; };
+		A10000000000000000000007 /* CartoonClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* CartoonClient.swift */; };
+		A10000000000000000000008 /* Look.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* Look.swift */; };
+		A10000000000000000000009 /* Mask.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009 /* Mask.swift */; };
+		A1000000000000000000000A /* PhotoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* PhotoEngine.swift */; };
+		A1000000000000000000000B /* Analyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B /* Analyzer.swift */; };
+		A1000000000000000000000C /* Histogram.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* Histogram.swift */; };
+		A1000000000000000000000D /* Cartoon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* Cartoon.swift */; };
+		A1000000000000000000000E /* Doc.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* Doc.swift */; };
+		A1000000000000000000000F /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000F /* Renderer.swift */; };
+		A10000000000000000000010 /* SampleScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* SampleScene.swift */; };
+		A10000000000000000000011 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A20000000000000000000001 /* KapalensApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KapalensApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* EditorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorModel.swift; sourceTree = "<group>"; };
+		A20000000000000000000004 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		A20000000000000000000005 /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
+		A20000000000000000000006 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		A20000000000000000000007 /* CartoonClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CartoonClient.swift; sourceTree = "<group>"; };
+		A20000000000000000000008 /* Look.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Look.swift; sourceTree = "<group>"; };
+		A20000000000000000000009 /* Mask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mask.swift; sourceTree = "<group>"; };
+		A2000000000000000000000A /* PhotoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoEngine.swift; sourceTree = "<group>"; };
+		A2000000000000000000000B /* Analyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analyzer.swift; sourceTree = "<group>"; };
+		A2000000000000000000000C /* Histogram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Histogram.swift; sourceTree = "<group>"; };
+		A2000000000000000000000D /* Cartoon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cartoon.swift; sourceTree = "<group>"; };
+		A2000000000000000000000E /* Doc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Doc.swift; sourceTree = "<group>"; };
+		A2000000000000000000000F /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
+		A20000000000000000000010 /* SampleScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleScene.swift; sourceTree = "<group>"; };
+		A20000000000000000000011 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A20000000000000000000012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000000000000000000013 /* Kapalens.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kapalens.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A30000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A40000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A40000000000000000000002 /* Kapalens */,
+				A40000000000000000000004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A40000000000000000000002 /* Kapalens */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000001 /* KapalensApp.swift */,
+				A20000000000000000000002 /* Theme.swift */,
+				A20000000000000000000003 /* EditorModel.swift */,
+				A20000000000000000000004 /* HomeView.swift */,
+				A20000000000000000000005 /* EditorView.swift */,
+				A20000000000000000000006 /* Store.swift */,
+				A20000000000000000000007 /* CartoonClient.swift */,
+				A40000000000000000000003 /* Engine */,
+				A20000000000000000000011 /* Assets.xcassets */,
+				A20000000000000000000012 /* Info.plist */,
+			);
+			path = Kapalens;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000003 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000008 /* Look.swift */,
+				A20000000000000000000009 /* Mask.swift */,
+				A2000000000000000000000A /* PhotoEngine.swift */,
+				A2000000000000000000000B /* Analyzer.swift */,
+				A2000000000000000000000C /* Histogram.swift */,
+				A2000000000000000000000D /* Cartoon.swift */,
+				A2000000000000000000000E /* Doc.swift */,
+				A2000000000000000000000F /* Renderer.swift */,
+				A20000000000000000000010 /* SampleScene.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000013 /* Kapalens.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A50000000000000000000001 /* Kapalens */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A80000000000000000000001 /* Build configuration list for PBXNativeTarget "Kapalens" */;
+			buildPhases = (
+				A60000000000000000000001 /* Sources */,
+				A30000000000000000000001 /* Frameworks */,
+				A70000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Kapalens;
+			productName = Kapalens;
+			productReference = A20000000000000000000013 /* Kapalens.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A90000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+			};
+			buildConfigurationList = A80000000000000000000002 /* Build configuration list for PBXProject "Kapalens" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A40000000000000000000001;
+			productRefGroup = A40000000000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A50000000000000000000001 /* Kapalens */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A70000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000011 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A60000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* KapalensApp.swift in Sources */,
+				A10000000000000000000002 /* Theme.swift in Sources */,
+				A10000000000000000000003 /* EditorModel.swift in Sources */,
+				A10000000000000000000004 /* HomeView.swift in Sources */,
+				A10000000000000000000005 /* EditorView.swift in Sources */,
+				A10000000000000000000006 /* Store.swift in Sources */,
+				A10000000000000000000007 /* CartoonClient.swift in Sources */,
+				A10000000000000000000008 /* Look.swift in Sources */,
+				A10000000000000000000009 /* Mask.swift in Sources */,
+				A1000000000000000000000A /* PhotoEngine.swift in Sources */,
+				A1000000000000000000000B /* Analyzer.swift in Sources */,
+				A1000000000000000000000C /* Histogram.swift in Sources */,
+				A1000000000000000000000D /* Cartoon.swift in Sources */,
+				A1000000000000000000000E /* Doc.swift in Sources */,
+				A1000000000000000000000F /* Renderer.swift in Sources */,
+				A10000000000000000000010 /* SampleScene.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AA0000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AA0000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AA0000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Kapalens/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Kapalens;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Kapalens uses the camera so you can take a photo to edit.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Kapalens saves the finished picture to your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Kapalens reads the photos you choose so you can grade them on this device.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kapalens.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Kapalens/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Kapalens;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Kapalens uses the camera so you can take a photo to edit.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Kapalens saves the finished picture to your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Kapalens reads the photos you choose so you can grade them on this device.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kapalens.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A80000000000000000000001 /* Build configuration list for PBXNativeTarget "Kapalens" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000003 /* Debug */,
+				AA0000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A80000000000000000000002 /* Build configuration list for PBXProject "Kapalens" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000001 /* Debug */,
+				AA0000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A90000000000000000000001 /* Project object */;
+}

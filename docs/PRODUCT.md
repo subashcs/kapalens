@@ -1,0 +1,62 @@
+# Kapalens product spec
+
+_Shared by the Android, web, and iOS apps. Last updated 27 December 2026._
+
+Kapalens is a photo editor for professional colour grading. It stays local, quiet, and non-destructive.
+
+## Platforms
+
+| Platform | Runtime | Storage | Camera / photos |
+|---|---|---|---|
+| Android 10+ | Kotlin, Jetpack Compose | App-private drafts, MediaStore export | Photo picker, system camera |
+| Web | TypeScript, Canvas | IndexedDB / local download | File picker, optional camera capture |
+| iOS 17+ | SwiftUI | App documents, Photos export | Photo picker, camera |
+
+`applicationId` / bundle ID: `com.kapalens.app`.
+
+## Home
+
+One screen: mark, wordmark, contact sheet or draft photos, Choose photos, Take a photo, Superhero cartoon, Privacy.
+
+While a draft is open, Continue editing sits on the photos and Remove clears them.
+
+## Editor
+
+Tools: Filters, Adjust, Local, Crop, Effects, Text, HSL, Curves, Double exposure.
+
+- Hold the photo to compare with the original.
+- Undo / redo. Checkpoint once before a discrete edit or at the start of a drag.
+- Batch: up to 30 photos, shared grade, per-photo isolate, filmstrip, swipe between photos.
+- Full screen hides chrome. It is a view control, not part of the document.
+- Histogram and clipping stay hidden until Settings turns them on.
+- Save writes the full-resolution picture. Share uses the platform share sheet.
+
+## Document
+
+`EditDoc`: photo, framing (`turns`, `flip`, normalized `crop`), `Look`, overlay, texts, local masks.
+
+Look: filter + strength, 11 adjustments, 8-band HSL, RGB and per-channel curves, effect, blend.
+
+Masks: oval, rectangle, or freehand. Move, resize, feather, invert, delete. Up to 8. Local filter and tonal Adjust only. Masks stay on the subject through crop, rotate, and flip. Local edits stay on the open photo.
+
+## Pipeline
+
+Order: filter → sliders → HSL → curves → double exposure → local masks → sharpen → effect → vignette and grain → text.
+
+Preview and export must use this same pipeline. Only previews and thumbnails may be reduced.
+
+## Superhero cartoon
+
+1. Disclose that one photo may be sent over HTTPS to free public models.
+2. Try the public models.
+3. If they fail, draw ink, posterized colour, and a movie-poster grade on the device.
+4. Show Save or Discard. Do not open the editor.
+5. Save at the original pixel size.
+
+## Privacy
+
+No accounts, ads, or analytics. Editing photos stay on the device. Location is never written into exports. Superhero cartoon is the only network feature.
+
+## Visual identity
+
+Darkroom bench `#242628`, tray `#313437`, chalk `#F1F2F2`, copper safelight `#E09A4F`. The mark is a copper lens and tone curve.

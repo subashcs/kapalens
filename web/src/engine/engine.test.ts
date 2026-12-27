@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { analyze } from "./analyzer.ts";
+import { cartoonize } from "./cartoon.ts";
+import { emptyLook, FILTERS } from "./look.ts";
+import { coverage, drawnMask, emptyMask } from "./mask.ts";
+import { apply } from "./photoEngine.ts";
+import { readHistogram } from "./histogram.ts";
+import { turned, emptyFraming, withFraming, emptyDoc } from "./doc.ts";
+import { framePixels } from "./renderer.ts";
+import { sampleScene } from "./sampleScene.ts";
+
+const w = 64;
+const h = 32;
+function rgb(r: number, g: number, b: number) {
+  return ((255 << 24) | (r << 16) | (g << 8) | b) >>> 0;
+}
+const colours = Uint32Array.from({ length: w * h }, (_, i) => rgb(i % w * 4, (i / w) * 8, 255 - (i % w) * 4));
+
+test("untouched photo comes out exactly", () => {
+  assert.deepEqual(apply(colours, w, h, emptyLook()), colours);
+});
+
+test("every filter changes the photo and strength zero does not", () => {
+  for (const f of FILTERS) {
+    if (f.id === "none") continue;
+    const look = emptyLook();
+    look.filter = f.id;
+    const out = apply(colours, w, h, look);
+    assert.notDeepEqual(out, colours, f.label);
+    look.strength = 0;
+    assert.deepEqual(apply(colours, w, h, look), colours, f.label);
+  }
+});
+
+test("every slider does something", () => {
+  const signed = ["exposure", "contrast", "highlights", "shadows", "warmth", "tint", "saturation"] as const;
+  const unsigned = ["fade", "sharpness", "grain", "vignette"] as const;
+  for (const id of signed) {
+    for (const v of [-1, 1]) {
+      const look = emptyLook();
+      look.adjust[id] = v;
+      assert.notDeepEqual(apply(colours, w, h, look), colours, `${id} ${v}`);
+    }
+  }
+  for (const id of unsigned) {
+    const look = emptyLook();
+    look.adjust[id] = 1;
+    assert.notDeepEqual(apply(colours, w, h, look), colours, id);
+  }
+});
+
+test("black and white filters have no colour", () => {
+  for (const id of ["mono", "coal", "news"]) {
+    const look = emptyLook();
+    look.filter = id;
+    const out = apply(colours, w, h, look);
+    for (const p of out) {
+      assert.equal((p >>> 16) & 255, (p >>> 8) & 255);
+      assert.equal((p >>> 8) & 255, p & 255);
+    }
+  }
+});
+
+test("analyzer recommends and auto stays bounded", () => {
+  const result = analyze(colours);
+  assert.equal(result.recommendedFilters.length, 3);
+  for (const v of Object.values(result.autoAdjust)) {
+    assert.ok(v >= -1 && v <= 1);
+  }
+});
+
+test("histogram marks clipped channels", () => {
+  const px = Uint32Array.from([rgb(0, 10, 10), rgb(255, 10, 10), rgb(20, 20, 20)]);
+  const reading = readHistogram(px, 3, 1);
+  assert.equal(reading.clips[0], 1);
+  assert.equal(reading.clips[1], 2);
+  assert.equal(reading.clips[2], 0);
+});
+
+test("oval mask covers the centre and not the corner", () => {
+  const mask = emptyMask(1, "oval");
+  assert.ok(coverage(mask, 0.5, 0.5) > 0.9);
+  assert.equal(coverage(mask, 0.01, 0.01), 0);
+  assert.ok(drawnMask(2, "rect", 0.1, 0.1, 0.4, 0.4));
+});
+
+test("local mask grades only the covered area", () => {
+  const look = emptyLook();
+  const mask = emptyMask(1, "rect");
+  mask.look.filter = "mono";
+  const out = apply(colours, w, h, look, null, [mask]);
+  const centre = out[(h / 2) * w + w / 2];
+  const corner = out[0];
+  assert.equal((centre >>> 16) & 255, (centre >>> 8) & 255);
+  assert.equal(corner, colours[0]);
+});
+
+test("turning the photo swaps size and keeps pixels", () => {
+  const photo = { id: "p", width: 4, height: 2, pixels: Uint32Array.from({ length: 8 }, (_, i) => rgb(i, i, i)) };
+  const framed = framePixels(photo, turned(emptyFraming()));
+  assert.equal(framed.width, 2);
+  assert.equal(framed.height, 4);
+  const doc = withFraming({ ...emptyDoc(), photo: "p", aspect: 2 }, turned(emptyFraming()));
+  assert.equal(doc.framing.turns, 1);
+});
+
+test("cartoon changes the sample scene", () => {
+  const scene = sampleScene(48, 60);
+  const out = cartoonize(scene, 48, 60);
+  assert.notDeepEqual(out, scene);
+});
