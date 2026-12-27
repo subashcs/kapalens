@@ -10,10 +10,13 @@ import com.kapalens.app.engine.Effect
 import com.kapalens.app.engine.Histogram
 import com.kapalens.app.engine.Hsl
 import com.kapalens.app.engine.Look
+import com.kapalens.app.engine.Mask
+import com.kapalens.app.engine.MaskKind
 import com.kapalens.app.engine.PhotoEngine
 import com.kapalens.app.engine.PhotoAnalyzer
 import com.kapalens.app.engine.PhotoFilter
 import com.kapalens.app.engine.Pt
+import com.kapalens.app.engine.SuperheroCartoon
 import com.kapalens.app.engine.STRAIGHT
 import com.kapalens.app.model.BATCH_LIMIT
 import com.kapalens.app.model.Batch
@@ -60,9 +63,14 @@ class EditorTest {
     }
 
     @Test fun blackAndWhiteFiltersHaveNoColour() {
-        for (f in listOf(PhotoFilter.MONO, PhotoFilter.COAL)) {
+        for (f in listOf(PhotoFilter.MONO, PhotoFilter.COAL, PhotoFilter.NEWS)) {
             assertTrue(run(colours, Look(filter = f)).all { r(it) == g(it) && g(it) == b(it) })
         }
+    }
+
+    @Test fun filterLabelsAreUnique() {
+        val labels = PhotoFilter.entries.map { it.label }
+        assertEquals(labels.size, labels.toSet().size)
     }
 
     @Test fun everySliderDoesSomething() {
@@ -115,7 +123,7 @@ class EditorTest {
         }
     }
 
-    @Test fun stopsWhenCancelled() = assertNull(PhotoEngine.apply(ramp, w, h, Look()) { false })
+    @Test fun stopsWhenCancelled() = assertNull(PhotoEngine.apply(ramp, w, h, Look(), active = { false }))
 
     @Test fun turningAndFlippingReturnToTheStart() {
         val start = Framing(crop = Crop(.125f, .25f, .5f, .875f))
@@ -165,7 +173,7 @@ class EditorTest {
 
     // ---- Full-size export in strips ----
 
-    private fun inStrips(src: IntArray, w: Int, h: Int, look: Look, over: IntArray?, step: Int): IntArray {
+    private fun inStrips(src: IntArray, w: Int, h: Int, look: Look, over: IntArray?, step: Int, masks: List<Mask> = emptyList()): IntArray {
         val margin = PhotoEngine.reach(w, h, look)
         val out = IntArray(w * h)
         for (from in 0 until h step step) {
@@ -173,7 +181,7 @@ class EditorTest {
             val first = maxOf(from - margin, 0)
             val last = minOf(to + margin, h)
             fun held(px: IntArray) = px.copyOfRange(first * w, last * w)
-            PhotoEngine.strip(held(src), w, h, first, from, to, look, over?.let(::held))!!.copyInto(out, from * w)
+            PhotoEngine.strip(held(src), w, h, first, from, to, look, over?.let(::held), masks)!!.copyInto(out, from * w)
         }
         return out
     }
@@ -257,6 +265,13 @@ class EditorTest {
         assertEquals(PhotoFilter.NONE, next.photos[1].look.filter)
     }
 
+    @Test fun withoutRemovesOnlyTheNamedPhotos() {
+        val batch = Batch(listOf(EditDoc(photo = "a.photo"), EditDoc(photo = "b.photo"), EditDoc(photo = "c.photo")))
+        val kept = batch.without(setOf("b.photo"))
+        assertEquals(listOf("a.photo", "c.photo"), kept.photos.map { it.photo })
+        assertTrue(batch.without(setOf("a.photo", "b.photo", "c.photo")).photos.isEmpty())
+    }
+
     @Test fun appendStopsAtTheBatchLimit() {
         val start = Batch((1 until BATCH_LIMIT).map { EditDoc(photo = "$it.photo") })
         val next = start.append(listOf(EditDoc(photo = "keep.photo"), EditDoc(photo = "drop.photo")))
@@ -307,6 +322,17 @@ class EditorTest {
         val loaded = decodeDraft(text) { it == "b.photo" }!!
         assertEquals(listOf("b.photo"), loaded.batch.photos.map { it.photo })
         assertEquals("b.photo", loaded.open)
+    }
+
+    @Test fun neighbourPhotoFollowsBatchOrderAndStopsAtTheEnds() {
+        val batch = Batch(listOf(EditDoc(photo = "a.photo"), EditDoc(photo = "b.photo"), EditDoc(photo = "c.photo")))
+        assertEquals("b.photo", batch.photoAfter("a.photo", 1))
+        assertEquals("a.photo", batch.photoAfter("b.photo", -1))
+        assertEquals("c.photo", batch.photoAfter("b.photo", 1))
+        assertNull(batch.photoAfter("a.photo", -1))
+        assertNull(batch.photoAfter("c.photo", 1))
+        assertNull(batch.photoAfter("missing.photo", 1))
+        assertNull(Batch(listOf(EditDoc(photo = "a.photo"))).photoAfter("a.photo", 1))
     }
 
     @Test fun isolationKeepsALookChangeOnTheOpenPhoto() {
@@ -409,6 +435,181 @@ class EditorTest {
         }
         try {
             Histogram.read(intArrayOf(rgb(1, 2, 3)), 2, 2)
+            throw AssertionError("size mismatch should fail")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.isNotEmpty())
+        }
+    }
+
+    @Test fun hardRectangleAndOvalCoverTheirInsides() {
+        val rect = Mask(1, MaskKind.RECT, .25f, .25f, .75f, .75f, feather = 0f)
+        val oval = Mask(2, MaskKind.OVAL, .25f, .25f, .75f, .75f, feather = 0f)
+        assertEquals(1f, rect.coverage(.5f, .5f), 0f)
+        assertEquals(0f, rect.coverage(.1f, .1f), 0f)
+        assertEquals(1f, oval.coverage(.5f, .5f), 0f)
+        assertEquals(0f, oval.coverage(.26f, .26f), 0f)
+    }
+
+    @Test fun featherSoftensTheEdgeAndInvertFlipsCoverage() {
+        val soft = Mask(1, MaskKind.RECT, .2f, .2f, .8f, .8f, feather = .4f)
+        val edge = soft.coverage(.22f, .5f)
+        assertTrue(edge in 0.05f..0.95f)
+        assertEquals(1f, soft.coverage(.5f, .5f), .02f)
+        val inverted = soft.copy(invert = true)
+        assertEquals(1f - soft.coverage(.5f, .5f), inverted.coverage(.5f, .5f), 1e-4f)
+        assertEquals(1f - soft.coverage(.1f, .1f), inverted.coverage(.1f, .1f), 1e-4f)
+    }
+
+    @Test fun localExposureLeavesTheOutsideUnchanged() {
+        val src = IntArray(w * h) { rgb(80, 80, 80) }
+        val mask = Mask(1, MaskKind.RECT, 0f, 0f, .5f, 1f, feather = 0f, look = Look(adjust = Adjust().with(Adj.EXPOSURE, .8f)))
+        val out = PhotoEngine.apply(src, w, h, Look(), masks = listOf(mask))!!
+        val plain = PhotoEngine.apply(src, w, h, Look())!!
+        val lifted = PhotoEngine.apply(src, w, h, Look(adjust = Adjust().with(Adj.EXPOSURE, .8f)))!!
+        for (y in 0 until h) for (x in 0 until w) {
+            val i = y * w + x
+            if (x < w / 2) assertEquals(lifted[i], out[i])
+            else assertEquals(plain[i], out[i])
+        }
+    }
+
+    @Test fun twoLocalMasksStack() {
+        val src = IntArray(32 * 32) { rgb(90, 90, 90) }
+        val left = Mask(1, MaskKind.RECT, 0f, 0f, .5f, 1f, feather = 0f, look = Look(adjust = Adjust().with(Adj.EXPOSURE, .6f)))
+        val right = Mask(2, MaskKind.RECT, .5f, 0f, 1f, 1f, feather = 0f, look = Look(filter = PhotoFilter.MONO))
+        val out = PhotoEngine.apply(src, 32, 32, Look(), masks = listOf(left, right))!!
+        assertTrue(g(out[0]) > 90)
+        val rightPx = out[31]
+        assertEquals(r(rightPx), g(rightPx))
+        assertEquals(g(rightPx), b(rightPx))
+    }
+
+    @Test fun localMasksMatchInStrips() {
+        val src = IntArray(w * h) { rgb(it % w, 70, 140) }
+        val masks = listOf(
+            Mask(1, MaskKind.OVAL, .1f, .1f, .6f, .9f, feather = .3f, look = Look(adjust = Adjust().with(Adj.WARMTH, .5f))),
+        )
+        val whole = PhotoEngine.apply(src, w, h, Look(filter = PhotoFilter.HONEY), masks = masks)!!
+        assertArrayEquals(whole, inStrips(src, w, h, Look(filter = PhotoFilter.HONEY), null, 17, masks))
+    }
+
+    @Test fun turningKeepsAMaskOnTheSameSubject() {
+        val mask = Mask(1, MaskKind.RECT, 0f, .4f, .3f, .6f)
+        val turned = mask.mapped(0, false, 1, false)
+        assertEquals(.4f, turned.left, 1e-4f)
+        assertEquals(0f, turned.top, 1e-4f)
+        assertEquals(.6f, turned.right, 1e-4f)
+        assertEquals(.3f, turned.bottom, 1e-4f)
+        val doc = EditDoc(photo = "a.photo", masks = listOf(mask)).withFraming(Framing(turns = 1))
+        assertEquals(turned.left, doc.masks.single().left, 1e-4f)
+        assertEquals(1, doc.framing.turns)
+    }
+
+    @Test fun draftVersion3KeepsMasksAndVersion2LoadsWithoutThem() {
+        val mask = Mask(3, MaskKind.OVAL, .2f, .2f, .8f, .7f, feather = .3f, invert = true, look = Look(filter = PhotoFilter.HONEY, strength = .5f))
+        val encoded = encodeDraft(Draft(Batch(listOf(EditDoc(photo = "a.photo", masks = listOf(mask)))), "a.photo", listOf("a.photo")))
+        val loaded = decodeDraft(encoded) { true }!!
+        val back = loaded.batch.photos.single().masks.single()
+        assertEquals(MaskKind.OVAL, back.kind)
+        assertEquals(.3f, back.feather, 0f)
+        assertTrue(back.invert)
+        assertEquals(PhotoFilter.HONEY, back.look.filter)
+        val v2 = """{"version":2,"open":"a.photo","selected":["a.photo"],"photos":[{"photo":"a.photo","aspect":1,"overlay":"","turns":0,"flip":false,"crop":[0,0,1,1],"filter":"NONE","strength":1,"adjust":{},"hsl":[[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]],"curves":[[[0,0],[1,1]],[[0,0],[1,1]],[[0,0],[1,1]],[[0,0],[1,1]]],"effect":"NONE","effectAmount":0.6,"blend":"SCREEN","blendAmount":0.6,"texts":[]}]}"""
+        assertTrue(decodeDraft(v2) { true }!!.batch.photos.single().masks.isEmpty())
+    }
+
+    @Test fun hardFreehandCoversItsInside() {
+        val mask = Mask.drawnFree(1, listOf(Pt(.2f, .2f), Pt(.8f, .2f), Pt(.8f, .8f), Pt(.2f, .8f)))!!.copy(feather = 0f)
+        assertEquals(MaskKind.FREE, mask.kind)
+        assertEquals(1f, mask.coverage(.5f, .5f), 0f)
+        assertEquals(0f, mask.coverage(.1f, .1f), 0f)
+        assertEquals(0f, mask.coverage(.5f, .1f), 0f)
+    }
+
+    @Test fun freehandFeatherSoftensTheEdgeAndInvertFlipsCoverage() {
+        val mask = Mask.drawnFree(1, listOf(Pt(.2f, .2f), Pt(.8f, .2f), Pt(.8f, .8f), Pt(.2f, .8f)))!!.copy(feather = .4f)
+        val edge = mask.coverage(.22f, .5f)
+        assertTrue(edge in 0.05f..0.95f)
+        assertEquals(1f, mask.coverage(.5f, .5f), .05f)
+        val inverted = mask.copy(invert = true)
+        assertEquals(1f - mask.coverage(.5f, .5f), inverted.coverage(.5f, .5f), 1e-4f)
+        assertEquals(1f - mask.coverage(.1f, .1f), inverted.coverage(.1f, .1f), 1e-4f)
+    }
+
+    @Test fun localFreehandExposureLeavesTheOutsideUnchanged() {
+        val src = IntArray(32 * 32) { rgb(80, 80, 80) }
+        val mask = Mask.drawnFree(
+            1, listOf(Pt(0f, 0f), Pt(.5f, 0f), Pt(.5f, 1f), Pt(0f, 1f)),
+        )!!.copy(feather = 0f, look = Look(adjust = Adjust().with(Adj.EXPOSURE, .8f)))
+        val out = PhotoEngine.apply(src, 32, 32, Look(), masks = listOf(mask))!!
+        val plain = PhotoEngine.apply(src, 32, 32, Look())!!
+        val lifted = PhotoEngine.apply(src, 32, 32, Look(adjust = Adjust().with(Adj.EXPOSURE, .8f)))!!
+        for (y in 0 until 32) for (x in 0 until 32) {
+            val i = y * 32 + x
+            if (x < 16) assertEquals(lifted[i], out[i])
+            else assertEquals(plain[i], out[i])
+        }
+    }
+
+    @Test fun freehandMasksMatchInStrips() {
+        val src = IntArray(w * h) { rgb(it % w, 70, 140) }
+        val masks = listOf(
+            Mask.drawnFree(1, listOf(Pt(.1f, .1f), Pt(.6f, .15f), Pt(.55f, .9f), Pt(.12f, .8f)))!!
+                .copy(feather = .3f, look = Look(adjust = Adjust().with(Adj.WARMTH, .5f))),
+        )
+        val whole = PhotoEngine.apply(src, w, h, Look(filter = PhotoFilter.HONEY), masks = masks)!!
+        assertArrayEquals(whole, inStrips(src, w, h, Look(filter = PhotoFilter.HONEY), null, 17, masks))
+    }
+
+    @Test fun turningKeepsAFreehandMaskOnTheSameSubject() {
+        val mask = Mask.drawnFree(1, listOf(Pt(0f, .4f), Pt(.3f, .4f), Pt(.3f, .6f), Pt(0f, .6f)))!!
+        val turned = mask.mapped(0, false, 1, false)
+        assertEquals(.4f, turned.left, 1e-4f)
+        assertEquals(0f, turned.top, 1e-4f)
+        assertEquals(.6f, turned.right, 1e-4f)
+        assertEquals(.3f, turned.bottom, 1e-4f)
+        assertEquals(turned.points.size, mask.points.size)
+        val doc = EditDoc(photo = "a.photo", masks = listOf(mask)).withFraming(Framing(turns = 1))
+        assertEquals(turned.left, doc.masks.single().left, 1e-4f)
+        assertEquals(MaskKind.FREE, doc.masks.single().kind)
+    }
+
+    @Test fun draftKeepsAFreehandPath() {
+        val mask = Mask.drawnFree(4, listOf(Pt(.2f, .2f), Pt(.7f, .25f), Pt(.65f, .8f), Pt(.22f, .7f)))!!
+            .copy(feather = .3f, invert = true, look = Look(filter = PhotoFilter.HONEY, strength = .5f))
+        val encoded = encodeDraft(Draft(Batch(listOf(EditDoc(photo = "a.photo", masks = listOf(mask)))), "a.photo", listOf("a.photo")))
+        val back = decodeDraft(encoded) { true }!!.batch.photos.single().masks.single()
+        assertEquals(MaskKind.FREE, back.kind)
+        assertEquals(mask.points.size, back.points.size)
+        assertEquals(mask.points[1].x, back.points[1].x, 1e-4f)
+        assertEquals(.3f, back.feather, 0f)
+        assertTrue(back.invert)
+        assertEquals(PhotoFilter.HONEY, back.look.filter)
+    }
+
+    @Test fun tinyFreehandStrokeIsIgnored() {
+        assertNull(Mask.drawnFree(1, listOf(Pt(.5f, .5f), Pt(.51f, .5f), Pt(.51f, .51f))))
+    }
+
+    @Test fun superheroCartoonKeepsSizeAndDrawsInkOnAnEdge() {
+        val w = 48
+        val h = 32
+        val src = IntArray(w * h) { i ->
+            val x = i % w
+            if (x < w / 2) rgb(20, 20, 20) else rgb(240, 240, 240)
+        }
+        val out = SuperheroCartoon.apply(src, w, h)!!
+        assertEquals(src.size, out.size)
+        assertFalse(src.contentEquals(out))
+        val edge = out[h / 2 * w + w / 2]
+        val flat = out[h / 2 * w + w / 2 + 6]
+        fun luma(p: Int) = (p shr 16 and 255) * .299f + (p shr 8 and 255) * .587f + (p and 255) * .114f
+        assertTrue("Expected a darker ink line on the colour edge", luma(edge) < luma(flat) - 20f)
+    }
+
+    @Test fun superheroCartoonRejectsABadSize() {
+        try {
+            SuperheroCartoon.apply(intArrayOf(rgb(1, 2, 3)), 2, 2)
             throw AssertionError("size mismatch should fail")
         } catch (e: IllegalArgumentException) {
             assertTrue(e.message!!.isNotEmpty())

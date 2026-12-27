@@ -1,6 +1,7 @@
 package com.kapalens.app.model
 
 import com.kapalens.app.engine.Look
+import com.kapalens.app.engine.Mask
 import kotlin.math.max
 import kotlin.math.min
 
@@ -79,8 +80,14 @@ data class EditDoc(
     val look: Look = Look(),
     val overlay: String? = null,
     val texts: List<TextItem> = emptyList(),
+    val masks: List<Mask> = emptyList(),
 ) {
     /** Shape after turning but before cropping. */
     val frameAspect get() = if (framing.turns % 2 == 0) aspect else 1f / aspect
     val files get() = setOfNotNull(photo, overlay)
+
+    fun withFraming(next: Framing) = copy(
+        framing = next,
+        masks = masks.map { it.mapped(framing.turns, framing.flip, next.turns, next.flip) },
+    )
 }

@@ -1,6 +1,6 @@
 <resources>
     <color name="bench">#242628</color>
-    <color name="icon_bg">#FFAE45</color>
+    <color name="icon_bg">#242628</color>
     <style name="Theme.Kapalens" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bench</item>
     </style>

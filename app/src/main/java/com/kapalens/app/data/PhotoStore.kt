@@ -52,6 +52,36 @@ class PhotoStore(private val context: Context) {
     /** A reduced copy, for the screen only. */
     fun load(name: String, edge: Int): Bitmap = decode(name) { edge.toFloat() / max(it.width, it.height) }
 
+    /** Upright pixel size of a stored photo, without keeping a full bitmap. */
+    fun size(name: String): Size {
+        var size = Size(1, 1)
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(File(folder, name))) { d, info, _ ->
+            d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            size = info.size
+            d.setTargetSize(1, 1)
+        }.recycle()
+        return size
+    }
+
+    /** Writes a finished cartoon at full size, until it is saved or discarded. */
+    fun saveBitmap(picture: Bitmap): Pair<String, Float> {
+        val name = "${UUID.randomUUID()}.photo"
+        val file = File(folder, name)
+        try {
+            file.outputStream().use {
+                if (!picture.compress(Bitmap.CompressFormat.JPEG, 95, it)) throw IOException("Could not write image")
+            }
+            return name to picture.width.toFloat() / picture.height
+        } catch (e: Exception) {
+            file.delete()
+            throw e
+        }
+    }
+
+    fun delete(name: String) {
+        File(folder, name).delete()
+    }
+
     /** Every pixel of the photo. */
     fun loadFull(name: String): Bitmap = decode(name) { checkRoom(it.width.toLong() * it.height * 2); 1f }
 
@@ -62,6 +92,8 @@ class PhotoStore(private val context: Context) {
             checkRoom((size.width * used).toLong() * (size.height * used).toLong())
         }
     }
+
+    fun ensureRoom(width: Int, height: Int) = checkRoom(width.toLong() * height * 2)
 
     /** Android kills an app that uses too much memory, so stop first and say why. */
     private fun checkRoom(pixels: Long) {
@@ -156,6 +188,12 @@ class PhotoStore(private val context: Context) {
     @Synchronized fun loadDraft(): Draft? = runCatching {
         decodeDraft(String(draft.readFully())) { File(folder, it).exists() }
     }.getOrNull()
+
+    /** Drops the saved draft and the private photo copies it held. Gallery files stay. */
+    @Synchronized fun clearDraft() {
+        draft.delete()
+        prune(emptySet())
+    }
 
     /** Deletes photo copies that nothing refers to any more. */
     @Synchronized fun prune(keep: Set<String>) {

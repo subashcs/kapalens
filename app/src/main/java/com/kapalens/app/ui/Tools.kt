@@ -67,6 +67,8 @@ import com.kapalens.app.engine.Hsl
 import com.kapalens.app.engine.PhotoEngine
 import com.kapalens.app.engine.PhotoFilter
 import com.kapalens.app.engine.Pt
+import com.kapalens.app.engine.Mask
+import com.kapalens.app.engine.MaskKind
 import com.kapalens.app.engine.STRAIGHT
 import com.kapalens.app.model.Crop
 import com.kapalens.app.model.EditDoc
@@ -102,7 +104,7 @@ private fun Chip(label: String, on: Boolean, mark: Boolean = false, click: () ->
     Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
 ) {
     Text(label, color = if (on) Bench else Chalk, fontWeight = FontWeight.Medium, maxLines = 1)
-    if (mark) Box(Modifier.size(6.dp).background(if (on) Color(0xFFB36A00) else Safelight, CircleShape))
+    if (mark) Box(Modifier.size(6.dp).background(if (on) SafelightDeep else Safelight, CircleShape))
 }
 
 /** [recommended] marks a choice that suits the open photo. */
@@ -187,6 +189,72 @@ fun AdjustTools(vm: EditorViewModel) = Panel {
     Row {
         TextButton(vm::applyAutoEnhance, enabled = vm.analysis != null) { Text("Auto") }
         TextButton({ vm.checkpoint(); vm.setLook(vm.doc.look.copy(adjust = Adjust()), LookField.ADJUST_ALL) }, enabled = a != Adjust()) { Text("Reset all") }
+    }
+}
+
+private enum class LocalPane { FILTER, ADJUST, FEATHER }
+
+@Composable
+fun LocalTools(vm: EditorViewModel) = Column(
+    Modifier.fillMaxWidth().fillMaxHeight(),
+    Arrangement.spacedBy(10.dp),
+    Alignment.CenterHorizontally,
+) {
+    fun live() = vm.doc.masks.find { it.id == vm.selectedMask }
+    val mask = live()
+    var pane by rememberSaveable { mutableStateOf(LocalPane.FILTER) }
+    var chosen by rememberSaveable { mutableStateOf(Adj.EXPOSURE) }
+    Strip {
+        if (mask == null) MaskKind.entries.forEach { kind ->
+            Chip(kind.label, vm.maskKind == kind) { vm.maskKind = kind }
+        } else {
+            LocalPane.entries.forEach { p ->
+                Chip(p.name.lowercase().replaceFirstChar { it.uppercase() }, pane == p) { pane = p }
+            }
+            Chip("Invert", mask.invert) {
+                live()?.let { vm.checkpoint(); vm.setMask(it.copy(invert = !it.invert)) }
+            }
+            TextButton({ vm.deleteMask(mask.id) }) { Text("Delete") }
+        }
+        if (mask == null || vm.doc.masks.size > 1) vm.doc.masks.forEachIndexed { i, item ->
+            Chip("${i + 1}", item.id == vm.selectedMask, item.hasLocalGrade()) { vm.selectedMask = item.id }
+        }
+    }
+    if (mask == null) {
+        Box(Modifier.height(44.dp), Alignment.Center) {
+            Hint(if (vm.doc.masks.isEmpty()) "Drag on the photo to draw a shape." else "Tap a shape on the photo to change it.")
+        }
+        return@Column
+    }
+    when (pane) {
+        LocalPane.FILTER -> {
+            Strip {
+                PhotoFilter.entries.forEach { f ->
+                    Thumb(f.label, vm.filterThumbs[f], f == mask.look.filter) {
+                        live()?.let { now ->
+                            if (f != now.look.filter) {
+                                vm.checkpoint()
+                                vm.setMaskLook(now.look.copy(filter = f, strength = 1f))
+                            }
+                        }
+                    }
+                }
+            }
+            if (mask.look.filter != PhotoFilter.NONE) {
+                Dial(vm, "Strength", mask.look.strength) { v -> live()?.let { vm.setMaskLook(it.look.copy(strength = v)) } }
+            } else Box(Modifier.height(44.dp), Alignment.Center) {
+                Hint(if (mask.hasLocalGrade()) "Hold the photo to compare." else "Pick a filter, or Adjust this shape.")
+            }
+        }
+        LocalPane.ADJUST -> {
+            val tonal = Adj.entries.filter { it in Mask.TONAL }
+            Strip { tonal.forEach { Chip(it.label, it == chosen, mask.look.adjust[it] != 0f) { chosen = it } } }
+            val adj = if (chosen in Mask.TONAL) chosen else Adj.EXPOSURE
+            Dial(vm, adj.label, mask.look.adjust[adj], adj.signed) { v ->
+                live()?.let { vm.setMaskLook(it.look.copy(adjust = it.look.adjust.with(adj, v))) }
+            }
+        }
+        LocalPane.FEATHER -> Dial(vm, "Feather", mask.feather) { v -> live()?.let { vm.setMask(it.copy(feather = v)) } }
     }
 }
 

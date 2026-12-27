@@ -61,7 +61,9 @@ object PhotoRenderer {
             val first = max(from - margin, 0)
             val count = min(to + margin, h) - first
             val art = PhotoEngine.strip(
-                source.rows(first, count), w, h, first, from, to, doc.look, overlay?.let { cover(it, w, h, first, count) }, active,
+                source.rows(first, count), w, h, first, from, to, doc.look, overlay?.let { cover(it, w, h, first, count) },
+                doc.masks.map { it.inPicture(doc.framing.crop.left, doc.framing.crop.top, doc.framing.crop.width, doc.framing.crop.height) },
+                active,
             )
             if (art == null) { out.recycle(); return null }
             out.setPixels(art, 0, w, 0, from, w, to - from)

@@ -14,6 +14,8 @@ data class Batch(val photos: List<EditDoc> = emptyList()) {
 
     fun replace(next: EditDoc) = copy(photos = photos.map { if (it.photo == next.photo) next else it })
 
+    fun without(names: Set<String>) = copy(photos = photos.filter { it.photo !in names })
+
     fun applyLookField(
         selected: Set<String>,
         from: Look,
@@ -28,6 +30,14 @@ data class Batch(val photos: List<EditDoc> = emptyList()) {
 
     fun applyAdjust(selected: Set<String>, adjust: com.kapalens.app.engine.Adjust) =
         copy(photos = photos.map { if (it.photo in selected) it.copy(look = it.look.copy(adjust = adjust)) else it })
+
+    /** The photo [step] places from [open] in batch order, or null at either end. */
+    fun photoAfter(open: String?, step: Int): String? {
+        val names = photos.mapNotNull { it.photo }
+        val i = names.indexOf(open)
+        if (i < 0) return null
+        return names.getOrNull(i + step)
+    }
 }
 
 enum class LookField { FILTER, STRENGTH, ADJUST, ADJUST_ALL, HSL, CURVE, EFFECT, EFFECT_AMOUNT }

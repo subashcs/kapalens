@@ -12,8 +12,11 @@ val Edge = Color(0xFF52575B)
 val Chalk = Color(0xFFF1F2F2)
 val Dim = Color(0xFFB4BABE)
 
-/** The amber of a darkroom safelight. Marks what is selected or in use, and nothing else. */
-val Safelight = Color(0xFFFFAE45)
+/** Copper safelight. Marks what is selected or in use, and nothing else. */
+val Safelight = Color(0xFFE09A4F)
+
+/** Darker copper for marks on chalk, where the light accent would fade. */
+val SafelightDeep = Color(0xFF8F5A28)
 
 @Composable
 fun KapalensTheme(content: @Composable () -> Unit) = MaterialTheme(
@@ -23,7 +26,7 @@ fun KapalensTheme(content: @Composable () -> Unit) = MaterialTheme(
         background = Bench, onBackground = Chalk, surface = Bench, onSurface = Chalk,
         surfaceVariant = Tray, onSurfaceVariant = Dim, outline = Edge,
         surfaceContainer = Tray, surfaceContainerHigh = Tray, surfaceContainerHighest = Edge,
-        inverseSurface = Chalk, inverseOnSurface = Bench, inversePrimary = Color(0xFF8A5200),
+        inverseSurface = Chalk, inverseOnSurface = Bench, inversePrimary = SafelightDeep,
     ),
     content = content,
 )

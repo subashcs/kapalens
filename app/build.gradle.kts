@@ -10,6 +10,11 @@ plugins {
 val keystoreFile = rootProject.file("keystore.properties")
 val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) } }
 
+// Hugging Face token for Superhero cartoon. Lives in .env, which is never committed.
+val envFile = rootProject.file(".env")
+val env = Properties().apply { if (envFile.exists()) envFile.inputStream().use { load(it) } }
+val hfToken = env.getProperty("HF_TOKEN").orEmpty().trim().replace("\\", "\\\\").replace("\"", "\\\"")
+
 android {
     namespace = "com.kapalens.app"
     compileSdk = 36
@@ -20,6 +25,8 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
+        // Release must not ship a Hugging Face token. Debug can read .env for local cartoon tries.
+        buildConfigField("String", "HF_TOKEN", "\"\"")
     }
     signingConfigs {
         if (keystoreFile.exists()) create("release") {
@@ -30,10 +37,13 @@ android {
         }
     }
     buildTypes {
+        debug {
+            buildConfigField("String", "HF_TOKEN", "\"$hfToken\"")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }
@@ -41,7 +51,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 kotlin { jvmToolchain(17) }

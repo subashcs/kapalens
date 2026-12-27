@@ -1,5 +1,6 @@
 package com.kapalens.app.ui
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
@@ -30,14 +31,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -63,36 +69,50 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.kapalens.app.EditorViewModel
+import com.kapalens.app.R
 import com.kapalens.app.model.BATCH_LIMIT
 import kotlinx.coroutines.launch
 
 private enum class Tool(val label: String) {
-    FILTERS("Filters"), ADJUST("Adjust"), CROP("Crop"), EFFECTS("Effects"), TEXT("Text"), HSL("HSL"), CURVES("Curves"), BLEND("Double exposure"),
+    FILTERS("Filters"), ADJUST("Adjust"), LOCAL("Local"), CROP("Crop"), EFFECTS("Effects"), TEXT("Text"), HSL("HSL"), CURVES("Curves"), BLEND("Double exposure"),
 }
 
 /** Text being written: an existing item's id, or [NEW_TEXT]. */
 private const val NEW_TEXT = -1L
 
 @Composable
-fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
+fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState, privacy: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tool by rememberSaveable { mutableStateOf(Tool.FILTERS) }
     var ratio by rememberSaveable { mutableStateOf(Ratio.FREE) }
     var options by rememberSaveable { mutableStateOf(false) }
     var writing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var fullscreen by rememberSaveable { mutableStateOf(false) }
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { if (it != null) vm.setOverlay(it) }
     val addPhotos = rememberLauncherForActivityResult(PickMultipleVisualMedia(BATCH_LIMIT)) { if (it.isNotEmpty()) vm.add(it) }
+    HideSystemBars(fullscreen)
 
     LaunchedEffect(tool) {
         vm.cropping = tool == Tool.CROP
+        vm.localEditing = tool == Tool.LOCAL
         if (tool != Tool.TEXT) vm.selectedText = null
+        if (tool != Tool.LOCAL) vm.selectedMask = null
+        else if (vm.selectedMask == null) vm.selectedMask = vm.doc.masks.lastOrNull()?.id
     }
 
     fun send(uris: List<Uri>) {
@@ -112,10 +132,17 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
         }
     }
 
-    BackHandler { if (vm.selectedText != null) vm.selectedText = null else vm.leaveEditor() }
+    BackHandler {
+        when {
+            vm.selectedText != null -> vm.selectedText = null
+            vm.localEditing && vm.selectedMask != null -> vm.selectedMask = null
+            fullscreen -> fullscreen = false
+            else -> vm.leaveEditor()
+        }
+    }
 
     val photo: @Composable (Modifier) -> Unit = { m ->
-        PhotoCanvas(vm, ratio.shape(vm.doc), tool == Tool.TEXT, m.padding(12.dp)) { writing = it }
+        PhotoCanvas(vm, ratio.shape(vm.doc), tool == Tool.TEXT, tool == Tool.LOCAL, m.padding(if (fullscreen) 0.dp else 12.dp)) { writing = it }
     }
     val tools: @Composable (Modifier) -> Unit = { m ->
         Column(m.background(Tray)) {
@@ -124,6 +151,7 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
                 when (tool) {
                     Tool.FILTERS -> FilterTools(vm)
                     Tool.ADJUST -> AdjustTools(vm)
+                    Tool.LOCAL -> LocalTools(vm)
                     Tool.CROP -> CropTools(vm, ratio) { ratio = it }
                     Tool.EFFECTS -> EffectTools(vm)
                     Tool.TEXT -> TextTools(vm, { writing = NEW_TEXT }, { writing = it })
@@ -143,7 +171,16 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Bench).safeDrawingPadding()) {
+    if (fullscreen) {
+        Box(Modifier.fillMaxSize().background(Bench)) {
+            photo(Modifier.fillMaxSize())
+            IconButton(
+                { fullscreen = false },
+                Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(4.dp)
+                    .background(Color(0xB3000000), RoundedCornerShape(6.dp)),
+            ) { Icon(Icons.Filled.Close, "Exit full screen", tint = Chalk) }
+        }
+    } else Column(Modifier.fillMaxSize().background(Bench).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(vm::leaveEditor) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Chalk) }
             Spacer(Modifier.weight(1f))
@@ -152,25 +189,49 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
             IconButton({ options = true }) { Icon(Icons.Filled.Settings, "Settings", tint = Chalk) }
             IconButton({ vm.share(::send) }) { Icon(Icons.Filled.Share, "Share", tint = Chalk) }
             Button({ save() }, Modifier.padding(start = 4.dp, end = 8.dp), shape = RoundedCornerShape(6.dp)) {
+                Icon(painterResource(R.drawable.ic_save), contentDescription = null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(if (vm.selected.size > 1) "Save ${vm.selected.size}" else "Save", fontWeight = FontWeight.Bold)
             }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            if (maxWidth > maxHeight * 1.15f && maxWidth > 560.dp) Column {
+            val wide = maxWidth > maxHeight * 1.15f && maxWidth > 560.dp
+            val stage: @Composable (Modifier) -> Unit = { m ->
+                Box(m) {
+                    photo(Modifier.fillMaxSize())
+                    IconButton(
+                        { fullscreen = true },
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)
+                            .background(Color(0xB3000000), RoundedCornerShape(6.dp)),
+                    ) { Icon(painterResource(R.drawable.ic_fullscreen), "Full screen", tint = Chalk) }
+                }
+            }
+            if (wide) Column {
                 Row(Modifier.weight(1f)) {
-                    photo(Modifier.weight(1f).fillMaxHeight())
+                    stage(Modifier.weight(1f).fillMaxHeight())
                     tools(Modifier.width(360.dp).align(Alignment.Bottom))
                 }
-                BatchBar(vm, add = { addPhotos.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }) { vm.retryExport(false, ::send) }
+                BatchBar(vm, add = { addPhotos.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, remove = { confirmRemove = true }) { vm.retryExport(false, ::send) }
             } else Column {
-                photo(Modifier.weight(1f).fillMaxWidth())
-                BatchBar(vm, add = { addPhotos.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }) { vm.retryExport(false, ::send) }
+                stage(Modifier.weight(1f).fillMaxWidth())
+                BatchBar(vm, add = { addPhotos.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, remove = { confirmRemove = true }) { vm.retryExport(false, ::send) }
                 tools(Modifier.fillMaxWidth())
             }
         }
     }
 
-    if (options) SettingsDialog(vm) { options = false }
+    if (options) SettingsDialog(vm, privacy) { options = false }
+    if (confirmRemove) {
+        val count = vm.selected.size.let { if (it == 0) 1 else it }
+        val last = count >= vm.batch.photos.size
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text(if (count == 1) "Remove this photo?" else "Remove $count photos?") },
+            text = { Text(if (last) "This clears the photos you're working on. Photos saved to your gallery are kept." else "They leave this edit. Photos saved to your gallery are kept.") },
+            confirmButton = { TextButton({ confirmRemove = false; vm.removeSelected() }) { Text("Remove") } },
+            dismissButton = { TextButton({ confirmRemove = false }) { Text("Cancel") } },
+        )
+    }
     writing?.let { id ->
         val item = vm.doc.texts.find { it.id == id }
         if (item != null || id == NEW_TEXT) TextDialog(item?.text.orEmpty(), { writing = null }) { words ->
@@ -182,7 +243,21 @@ fun EditorScreen(vm: EditorViewModel, snackbar: SnackbarHostState) {
 }
 
 @Composable
-private fun SettingsDialog(vm: EditorViewModel, close: () -> Unit) = AlertDialog(
+private fun HideSystemBars(hide: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(hide) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        if (hide) {
+            controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller?.hide(WindowInsetsCompat.Type.systemBars())
+        } else controller?.show(WindowInsetsCompat.Type.systemBars())
+        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+}
+
+@Composable
+private fun SettingsDialog(vm: EditorViewModel, privacy: () -> Unit, close: () -> Unit) = AlertDialog(
     onDismissRequest = close,
     title = { Text("Settings") },
     text = {
@@ -190,6 +265,7 @@ private fun SettingsDialog(vm: EditorViewModel, close: () -> Unit) = AlertDialog
             Option("Histogram", "Show the RGB graph over the photo.", vm.showHistogram, vm::chooseHistogram)
             Option("Clipping", "Mark lost shadows in blue and lost highlights in red.", vm.showClipMarks, vm::chooseClipMarks)
             Option("Keep camera details", "Date, camera, lens, exposure, author and copyright. Location is never included.", vm.keepDetails, vm::chooseDetails)
+            TextButton({ close(); privacy() }) { Text("Privacy") }
         }
     },
     confirmButton = { TextButton(close) { Text("Done") } },
@@ -227,18 +303,31 @@ private fun TextDialog(start: String, close: () -> Unit, done: (String) -> Unit)
 }
 
 @Composable
-private fun BatchBar(vm: EditorViewModel, add: () -> Unit, retry: () -> Unit) {
+private fun BatchBar(vm: EditorViewModel, add: () -> Unit, remove: () -> Unit, retry: () -> Unit) {
     val thumbs = remember { mutableStateMapOf<String, android.graphics.Bitmap>() }
     vm.batch.photos.forEach { doc ->
         val name = doc.photo ?: return@forEach
-        LaunchedEffect(name, doc.look, doc.framing) { vm.renderThumb(doc)?.let { thumbs[name] = it } }
+        LaunchedEffect(name, doc.look, doc.framing, doc.masks) { vm.renderThumb(doc)?.let { thumbs[name] = it } }
     }
+    val allOn = vm.batch.photos.isNotEmpty() && vm.batch.photos.all { it.photo in vm.selected }
     Column(Modifier.fillMaxWidth().background(Tray)) {
-        if (vm.selected.size > 1) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                if (vm.isolated) "Isolated editing" else "Editing ${vm.selected.size} photos",
-                color = Safelight, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                when {
+                    vm.isolated -> "Isolated editing"
+                    vm.selected.size > 1 -> "Editing ${vm.selected.size} photos"
+                    vm.selected.size == 1 -> "1 photo selected"
+                    else -> "No photos selected"
+                },
+                color = Safelight, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 4.dp),
             )
+            if (vm.batch.photos.size > 1) {
+                TextButton(if (allOn) vm::deselectAll else vm::selectAll) { Text(if (allOn) "Deselect" else "Select all") }
+            }
+            TextButton(remove, enabled = vm.batch.photos.isNotEmpty()) { Text("Remove") }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp)) {
             Box(
@@ -264,18 +353,25 @@ private fun BatchBar(vm: EditorViewModel, add: () -> Unit, retry: () -> Unit) {
                         },
                 ) {
                     thumbs[name]?.let { Image(it.asImageBitmap(), name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                    Box(
+                        Modifier.align(Alignment.TopEnd).padding(2.dp).size(18.dp)
+                            .background(if (on) Safelight else Color(0xB3000000), CircleShape)
+                            .semantics { contentDescription = if (on) "Deselect photo" else "Select photo" }
+                            .clickable { vm.toggle(name) },
+                        Alignment.Center,
+                    ) {
+                        if (on) Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(12.dp), tint = Bench)
+                    }
                 }
             }
         }
         if (vm.batch.photos.size > 1) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp)) {
                 TextButton({ vm.isolate(!vm.isolated) }) { Text(if (vm.isolated) "Stop isolating" else "Isolate") }
-                TextButton(vm::keepOnThisPhoto, enabled = vm.isolated) { Text("Keep on this photo") }
+                if (vm.isolated) TextButton(vm::keepOnThisPhoto) { Text("Keep on this photo") }
                 TextButton(vm::applyToBatch, enabled = vm.selected.size > 1) { Text("Apply to batch") }
                 TextButton(vm::copyEdits) { Text("Copy edits") }
                 TextButton(vm::pasteEdits, enabled = vm.copiedLook != null) { Text("Paste edits") }
-                TextButton(vm::selectAll) { Text("Select all") }
-                TextButton(vm::removeSelected, enabled = vm.selected.isNotEmpty()) { Text("Remove") }
                 if (vm.exportFailed.isNotEmpty()) TextButton(retry) { Text("Retry") }
             }
         }

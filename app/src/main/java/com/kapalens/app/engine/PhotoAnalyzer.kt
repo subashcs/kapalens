@@ -100,11 +100,11 @@ object PhotoAnalyzer {
     }
 
     private fun recommendFilters(m: PhotoMetrics): List<PhotoFilter> = when {
-        m.meanLuma < 0.32f -> listOf(PhotoFilter.MIDNIGHT, PhotoFilter.HARBOR, PhotoFilter.REEL_400)
-        m.warmthBias > 0.08f -> listOf(PhotoFilter.HONEY, PhotoFilter.REEL_100, PhotoFilter.MATINEE)
-        m.contrastSpan < 0.42f -> listOf(PhotoFilter.CRISP, PhotoFilter.DAYLIGHT, PhotoFilter.REEL_100)
-        m.meanSat < 0.16f -> listOf(PhotoFilter.FADED, PhotoFilter.HARBOR, PhotoFilter.DAYLIGHT)
-        else -> listOf(PhotoFilter.DAYLIGHT, PhotoFilter.REEL_100, PhotoFilter.CRISP)
+        m.meanLuma < 0.32f -> listOf(PhotoFilter.MIDNIGHT, PhotoFilter.STORM, PhotoFilter.HARBOR)
+        m.warmthBias > 0.08f -> listOf(PhotoFilter.HONEY, PhotoFilter.GOLDEN, PhotoFilter.MATINEE)
+        m.contrastSpan < 0.42f -> listOf(PhotoFilter.CRISP, PhotoFilter.VIVID, PhotoFilter.DAYLIGHT)
+        m.meanSat < 0.16f -> listOf(PhotoFilter.FADED, PhotoFilter.FOG, PhotoFilter.DAYLIGHT)
+        else -> listOf(PhotoFilter.DAYLIGHT, PhotoFilter.SLIDE, PhotoFilter.CRISP)
     }
 
     private fun percentile(hist: IntArray, total: Int, p: Float): Float {

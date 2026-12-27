@@ -3,6 +3,7 @@ package com.kapalens.app.ui
 import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
@@ -15,22 +16,31 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -46,13 +56,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kapalens.app.EditorViewModel
+import com.kapalens.app.R
 import com.kapalens.app.engine.Look
 import com.kapalens.app.engine.PhotoEngine
 import com.kapalens.app.engine.PhotoFilter
@@ -65,11 +80,14 @@ fun AppRoot(vm: EditorViewModel) {
     vm.message?.let { text ->
         LaunchedEffect(text) { snackbar.showSnackbar(text); vm.message = null }
     }
+    var showPrivacy by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Bench)) {
         when {
             !vm.ready -> Unit
-            vm.editing -> EditorScreen(vm, snackbar)
-            else -> HomeScreen(vm)
+            showPrivacy -> PrivacyScreen { showPrivacy = false }
+            vm.cartoon != null -> CartoonScreen(vm)
+            vm.editing -> EditorScreen(vm, snackbar) { showPrivacy = true }
+            else -> HomeScreen(vm) { showPrivacy = true }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 8.dp))
         vm.busy?.let { label ->
@@ -81,6 +99,9 @@ fun AppRoot(vm: EditorViewModel) {
                     if (label.startsWith("Saving") || label.startsWith("Preparing")) {
                         TextButton(vm::cancelExport) { Text("Cancel", color = Chalk) }
                     }
+                    if (label.startsWith("Making") || label.startsWith("Trying") || label.startsWith("Drawing")) {
+                        TextButton(vm::cancelCartoon) { Text("Cancel", color = Chalk) }
+                    }
                 }
             }
         }
@@ -88,40 +109,65 @@ fun AppRoot(vm: EditorViewModel) {
 }
 
 private val SHOWN = listOf(
-    PhotoFilter.NONE, PhotoFilter.HONEY, PhotoFilter.COAL, PhotoFilter.CASSETTE,
-    PhotoFilter.MATINEE, PhotoFilter.PETAL, PhotoFilter.SEPIA, PhotoFilter.HARBOR,
-    PhotoFilter.FADED, PhotoFilter.MIDNIGHT, PhotoFilter.EMBER, PhotoFilter.SILVER,
+    PhotoFilter.NONE, PhotoFilter.GOLDEN, PhotoFilter.NEWS, PhotoFilter.CASSETTE,
+    PhotoFilter.SLIDE, PhotoFilter.PORTRAIT, PhotoFilter.INSTANT, PhotoFilter.HARBOR,
+    PhotoFilter.FOG, PhotoFilter.MIDNIGHT, PhotoFilter.EMBER, PhotoFilter.PAPER,
 )
 
 /** The photos in the current draft, graded the same way as the editor filmstrip. */
 @Composable
-private fun DraftSheet(vm: EditorViewModel, modifier: Modifier) {
+private fun DraftSheet(vm: EditorViewModel, modifier: Modifier, remove: () -> Unit) {
     val thumbs = remember { mutableStateMapOf<String, Bitmap>() }
     val photos = vm.batch.photos.filter { it.photo != null }
     photos.forEach { doc ->
         val name = doc.photo ?: return@forEach
-        LaunchedEffect(name, doc.look, doc.framing) { vm.renderThumb(doc)?.let { thumbs[name] = it } }
+        LaunchedEffect(name, doc.look, doc.framing, doc.masks) { vm.renderThumb(doc)?.let { thumbs[name] = it } }
     }
-    val columns = when {
-        photos.size <= 1 -> 1
-        photos.size <= 4 -> 2
-        else -> 3
-    }
-    Column(modifier.clickable(onClick = vm::continueDraft), Arrangement.spacedBy(3.dp)) {
-        photos.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                row.forEach { doc ->
-                    val name = doc.photo
-                    val ratio = if (photos.size == 1) doc.aspect.coerceIn(0.6f, 1.6f) else 1f
-                    Box(Modifier.weight(1f).aspectRatio(ratio).background(Tray)) {
-                        name?.let { thumbs[it] }?.let {
-                            Image(it.asImageBitmap(), "Photo being edited", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        }
+    Box(modifier) {
+        if (photos.size == 1) {
+            val doc = photos.first()
+            val name = doc.photo
+            BoxWithConstraints(Modifier.fillMaxSize().clickable(onClick = vm::continueDraft), Alignment.Center) {
+                val aspect = doc.frameAspect.coerceAtLeast(0.2f)
+                val width = minOf(maxWidth, maxHeight * aspect)
+                val height = width / aspect
+                Box(Modifier.size(width, height).background(Tray).padding(6.dp)) {
+                    name?.let { thumbs[it] }?.let {
+                        Image(it.asImageBitmap(), "Photo being edited", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     }
                 }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        } else {
+            val columns = if (photos.size <= 4) 2 else 3
+            Column(
+                Modifier.fillMaxSize().background(Tray).padding(6.dp).clickable(onClick = vm::continueDraft),
+                Arrangement.spacedBy(4.dp),
+            ) {
+                photos.chunked(columns).forEach { row ->
+                    Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+                        row.forEach { doc ->
+                            val name = doc.photo
+                            Box(Modifier.weight(1f).fillMaxHeight().background(Bench), Alignment.Center) {
+                                name?.let { thumbs[it] }?.let {
+                                    Image(it.asImageBitmap(), "Photo being edited", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                }
+                            }
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
             }
         }
+        IconButton(
+            remove,
+            Modifier.align(Alignment.TopEnd).padding(8.dp)
+                .background(Color(0xB3000000), RoundedCornerShape(6.dp)),
+        ) { Icon(Icons.Filled.Close, "Remove photos", tint = Chalk) }
+        Button(
+            vm::continueDraft,
+            Modifier.align(Alignment.BottomCenter).padding(16.dp).heightIn(min = 54.dp),
+            shape = RoundedCornerShape(6.dp),
+        ) { ActionLabel(Icons.Filled.Edit, "Continue editing", bold = true) }
     }
 }
 
@@ -137,11 +183,11 @@ private fun ContactSheet(modifier: Modifier) {
             Bitmap.createBitmap(PhotoEngine.apply(scene, w, h, Look(filter = f))!!, w, h, Bitmap.Config.ARGB_8888)
         }
     }
-    Column(modifier, Arrangement.spacedBy(3.dp)) {
+    Column(modifier.background(Tray).padding(6.dp), Arrangement.spacedBy(4.dp)) {
         SHOWN.chunked(4).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
                 row.forEach { f ->
-                    Box(Modifier.weight(1f).aspectRatio(.8f).background(Tray)) {
+                    Box(Modifier.weight(1f).fillMaxHeight().background(Bench)) {
                         prints[f]?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                     }
                 }
@@ -151,49 +197,55 @@ private fun ContactSheet(modifier: Modifier) {
 }
 
 @Composable
-private fun HomeScreen(vm: EditorViewModel) {
+private fun HomeScreen(vm: EditorViewModel, privacy: () -> Unit) {
     var confirmNew by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var confirmCartoon by remember { mutableStateOf(false) }
+    var confirmRemove by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(PickMultipleVisualMedia(BATCH_LIMIT)) { if (it.isNotEmpty()) vm.open(it) }
+    val pickOne = rememberLauncherForActivityResult(PickVisualMedia()) { it?.let(vm::openCartoon) }
     var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(TakePicture()) { ok -> if (ok) cameraUri?.let { vm.open(it) } }
 
     fun start(action: () -> Unit) { if (vm.hasDraft) confirmNew = action else action() }
 
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (vm.hasDraft && vm.batch.photos.any { it.photo != null }) {
-            DraftSheet(vm, Modifier.widthIn(max = 520.dp).fillMaxWidth())
-        } else {
-            ContactSheet(Modifier.widthIn(max = 520.dp).fillMaxWidth())
+    val choose = { start { pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) } }
+    val cartoon = { confirmCartoon = true }
+    val cameraTap = {
+        start {
+            val uri = vm.newCameraUri()
+            cameraUri = uri
+            try { camera.launch(uri) } catch (_: ActivityNotFoundException) { vm.message = "No camera app found." }
         }
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(horizontal = 22.dp, vertical = 26.dp)) {
-            Text("Kapalens", color = Chalk, fontSize = 44.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
-            Text(
-                "Filters, colour and effects for your photos. Everything stays on this phone.",
-                Modifier.padding(top = 4.dp, bottom = 26.dp), color = Dim, fontSize = 16.sp, lineHeight = 23.sp,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val shape = RoundedCornerShape(6.dp)
-                val big = Modifier.fillMaxWidth().heightIn(min = 54.dp)
-                val choose = { start { pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) } }
-                if (vm.hasDraft) {
-                    Button(vm::continueDraft, big, shape = shape) { Text("Continue editing", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-                    OutlinedButton(choose, big, shape = shape, border = BorderStroke(1.dp, Edge)) { Text("Choose other photos", color = Chalk, fontSize = 16.sp) }
-                } else Button(choose, big, shape = shape) { Text("Choose photos", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-                OutlinedButton(
-                    {
-                        start {
-                            val uri = vm.newCameraUri()
-                            cameraUri = uri
-                            try { camera.launch(uri) } catch (_: ActivityNotFoundException) { vm.message = "No camera app found." }
-                        }
-                    },
-                    big, shape = shape, border = BorderStroke(1.dp, Edge),
-                ) { Text("Take a photo", color = Chalk, fontSize = 16.sp) }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp)) {
+        val wide = maxWidth > maxHeight
+        val sheet: @Composable (Modifier) -> Unit = { m ->
+            if (vm.hasDraft && vm.batch.photos.any { it.photo != null }) DraftSheet(vm, m) { confirmRemove = true }
+            else ContactSheet(m)
+        }
+        if (wide) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp)) {
+            sheet(Modifier.weight(1f).fillMaxHeight())
+            Column(Modifier.width(320.dp).fillMaxHeight(), Arrangement.SpaceBetween) {
+                HomeHeader()
+                HomeActions(vm.hasDraft, choose, cameraTap, cartoon, privacy)
             }
+        } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            HomeHeader(Modifier.widthIn(max = 520.dp).fillMaxWidth())
+            Spacer(Modifier.height(16.dp))
+            sheet(Modifier.weight(1f).widthIn(max = 520.dp).fillMaxWidth())
+            Spacer(Modifier.height(16.dp))
+            HomeActions(vm.hasDraft, choose, cameraTap, cartoon, privacy, Modifier.widthIn(max = 520.dp).fillMaxWidth())
         }
+    }
+    if (confirmRemove) {
+        val count = vm.batch.photos.count { it.photo != null }
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text(if (count == 1) "Remove this photo?" else "Remove these photos?") },
+            text = { Text("This clears the photos you're working on. Photos saved to your gallery are kept.") },
+            confirmButton = { TextButton({ confirmRemove = false; vm.discardDraft() }) { Text("Remove") } },
+            dismissButton = { TextButton({ confirmRemove = false }) { Text("Cancel") } },
+        )
     }
     confirmNew?.let { action ->
         AlertDialog(
@@ -204,4 +256,116 @@ private fun HomeScreen(vm: EditorViewModel) {
             dismissButton = { TextButton({ confirmNew = null }) { Text("Cancel") } },
         )
     }
+    if (confirmCartoon) {
+        AlertDialog(
+            onDismissRequest = { confirmCartoon = false },
+            title = { Text("Superhero cartoon") },
+            text = { Text("Kapalens sends this one photo over HTTPS to free public cartoon models on Hugging Face so they can return a cartoon. If those models are busy, Kapalens draws the look on this phone. Colour grading never leaves the phone.") },
+            confirmButton = {
+                TextButton({
+                    confirmCartoon = false
+                    pickOne.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                }) { Text("Choose one photo") }
+            },
+            dismissButton = { TextButton({ confirmCartoon = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** The finished cartoon, with only Save or Discard. */
+@Composable
+private fun CartoonScreen(vm: EditorViewModel) {
+    val picture = vm.cartoon ?: return
+    BackHandler(onBack = vm::discardCartoon)
+    Column(
+        Modifier.fillMaxSize().background(Bench).systemBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("Superhero cartoon", color = Chalk, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(16.dp))
+        Image(
+            picture.asImageBitmap(),
+            "Cartoon result",
+            Modifier.weight(1f).fillMaxWidth(),
+            contentScale = ContentScale.Fit,
+        )
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth().widthIn(max = 520.dp), Arrangement.spacedBy(10.dp)) {
+            val shape = RoundedCornerShape(6.dp)
+            val big = Modifier.weight(1f).heightIn(min = 54.dp)
+            OutlinedButton(vm::discardCartoon, big, shape = shape, border = BorderStroke(1.dp, Edge)) {
+                Text("Discard", color = Chalk, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            }
+            Button(vm::saveCartoon, big, shape = shape) {
+                Text("Save", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeHeader(modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painterResource(R.drawable.ic_kapalens),
+                contentDescription = null,
+                Modifier.size(44.dp).clip(CircleShape),
+            )
+            Spacer(Modifier.width(12.dp))
+            Text("Kapalens", color = Chalk, fontSize = 40.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
+        }
+        Box(Modifier.padding(top = 8.dp).width(36.dp).height(3.dp).background(Safelight))
+        Text(
+            "Filters, colour and effects for your photos. Superhero cartoon may use a free online model.",
+            Modifier.padding(top = 10.dp), color = Dim, fontSize = 16.sp, lineHeight = 22.sp,
+        )
+    }
+}
+
+@Composable
+private fun HomeActions(
+    hasDraft: Boolean,
+    choose: () -> Unit,
+    camera: () -> Unit,
+    cartoon: () -> Unit,
+    privacy: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, Arrangement.spacedBy(10.dp)) {
+        val shape = RoundedCornerShape(6.dp)
+        val big = Modifier.fillMaxWidth().heightIn(min = 54.dp)
+        if (hasDraft) {
+            OutlinedButton(choose, big, shape = shape, border = BorderStroke(1.dp, Edge)) {
+                ActionLabel(painterResource(R.drawable.ic_photo_library), "Choose other photos", color = Chalk)
+            }
+        } else Button(choose, big, shape = shape) {
+            ActionLabel(painterResource(R.drawable.ic_photo_library), "Choose photos", bold = true)
+        }
+        OutlinedButton(camera, big, shape = shape, border = BorderStroke(1.dp, Edge)) {
+            ActionLabel(painterResource(R.drawable.ic_photo_camera), "Take a photo", color = Chalk)
+        }
+        OutlinedButton(cartoon, big, shape = shape, border = BorderStroke(1.dp, Safelight)) {
+            ActionLabel(painterResource(R.drawable.ic_superhero), "Superhero cartoon", color = Safelight)
+        }
+        TextButton(privacy, Modifier.align(Alignment.CenterHorizontally)) {
+            Text("Privacy", color = Dim, fontSize = 14.sp)
+        }
+    }
+}
+
+@Composable
+private fun ActionLabel(icon: ImageVector, text: String, bold: Boolean = false, color: Color = Color.Unspecified) {
+    val tint = if (color == Color.Unspecified) LocalContentColor.current else color
+    Icon(icon, contentDescription = null, Modifier.size(20.dp), tint = tint)
+    Spacer(Modifier.width(8.dp))
+    Text(text, color = color, fontSize = 16.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium)
+}
+
+@Composable
+private fun ActionLabel(icon: Painter, text: String, bold: Boolean = false, color: Color = Color.Unspecified) {
+    val tint = if (color == Color.Unspecified) LocalContentColor.current else color
+    Icon(icon, contentDescription = null, Modifier.size(20.dp), tint = tint)
+    Spacer(Modifier.width(8.dp))
+    Text(text, color = color, fontSize = 16.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium)
 }

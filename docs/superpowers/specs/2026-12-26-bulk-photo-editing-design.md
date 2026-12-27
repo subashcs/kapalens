@@ -31,8 +31,8 @@ A photographer opens a set of photos from one shoot, selects them, grades them t
 This is the Studio Pro loop, kept inside Kapalens.
 
 - **Opening:** **Choose photos** replaces **Choose a photo**. The picker allows up to 30 images. If more are chosen, the first 30 are kept and the app says so. The camera still opens a single photo.
-- **One photo:** picking one photo opens today’s editor.
-- **Several photos:** picking two or more photos opens the editor on the first photo, with every imported photo selected. A filmstrip of the batch sits between the photo and the tools. The first tile is **Add photos**. Tap a thumbnail to open that photo. Long-press adds or removes it from the selection. **Select all** selects the set. **Continue editing** from Home opens the editor on the draft.
+- **One photo:** picking one photo opens today’s editor. The filmstrip still shows **Add photos** and the open photo. **Remove** takes that photo out and returns to Home.
+- **Several photos:** picking two or more photos opens the editor on the first photo, with every imported photo selected. A filmstrip of the batch sits between the photo and the tools. The first tile is **Add photos**. Tap a thumbnail to open that photo. Tap its check, or long-press the thumbnail, to add or remove it from the selection. **Select all** selects the set. **Deselect** clears the selection. **Remove** takes the selected photos out of the batch. Slide left on the photo to open the next photo, or slide right to open the previous photo. **Continue editing** from Home opens the editor on the draft.
 - **Add photos:** the editor filmstrip starts with **Add photos**, including when only one photo is open. New photos join the current batch, keep existing edits, and join the selection. The batch still holds at most 30 photos.
 - **Back:** leaving the editor returns to Home. The draft keeps the batch.
 - **Live batch edit:** while two or more photos are selected, the bar reads **Editing 12 photos**. Filters, Adjust, HSL, Curves and Effects update every selected photo. Only the control that moved is written; other existing edits stay. The open photo’s preview updates first. Other selected photos refresh as small thumbnails, one at a time.
@@ -41,7 +41,7 @@ This is the Studio Pro loop, kept inside Kapalens.
 - **Crop, text and double exposure** always write to the open photo only.
 - **Auto** runs on each selected photo separately. It replaces that photo’s slider values only.
 - **Save and Share** act on the selection. Labels state the count, such as **Save 12 photos**.
-- **Remove** takes photos out of the batch, never out of the gallery.
+- **Remove** takes photos out of the batch, never out of the gallery. Home also has **Remove** on the draft photos.
 
 ## Rules
 
@@ -71,6 +71,8 @@ Crop, framing, text, overlay and blend stay on each photo as they were.
 
 **Auto.** Each photo gets its own `PhotoAnalyzer` result, replacing its slider values only. This corrects photos individually; it does not match them to each other.
 
+**Moving between photos.** Tap a filmstrip thumbnail, or slide the open photo. Slide left opens the next photo in batch order. Slide right opens the previous photo. The first and last photos stay put. Sliding opens a photo and leaves the selection as it was. Hold still shows the original. While Crop or Text is open, those tools keep their own drags. Full screen uses the same slide.
+
 **Undo.** There is one history for the batch. A live slider drag across the selection is one step. Undoing a change to a photo that isn’t open also opens that photo, so nothing changes out of sight. Selecting photos and moving between them are not undo steps.
 
 **Removing photos.** This can be undone. Removing the last photo returns to Home, keeping no draft.
@@ -87,19 +89,22 @@ enum class LookField { FILTER, STRENGTH, ADJUST, HSL, CURVE, EFFECT, EFFECT_AMOU
 fun EditDoc.withLookField(from: Look, field: LookField, adjust: Adj? = null, band: Band? = null, channel: Channel? = null): EditDoc
 
 fun EditDoc.withColourAndEffectFrom(source: EditDoc): EditDoc
+
+fun Batch.photoAfter(open: String?, step: Int): String?
 ```
 
 `EditDoc.photo` is already a unique file name, so it identifies each photo. A single photo is a batch of one, which avoids a second editing path.
 
 ### Screens
 
-- **Home** keeps Continue, Choose photos and Take a photo. While a draft is open, Home shows the photos being edited in place of the sample contact sheet.
-- **Editor** keeps today’s tools. With two or more photos it adds the filmstrip, the **Editing N photos** bar, isolation, Copy edits, Paste edits, Select all and Remove.
+- **Home** keeps Choose photos and Take a photo. While a draft is open, Home shows the photos being edited in place of the sample contact sheet, with Continue editing on those photos so the gallery keeps the height of that button row. Home fits on one screen, with no scroll. Layout details are in the [home screen spec](2026-12-26-home-screen-design.md).
+- **Editor** keeps today’s tools. With two or more photos it adds the filmstrip, the **Editing N photos** bar, isolation, Copy edits, Paste edits, Select all and Remove. Sliding left or right on the photo opens the next or previous photo.
 
 ### Editor state (`EditorViewModel.kt`)
 
 - Holds the `Batch`, the open photo’s name, the selected photo names, the copied look, and whether isolation is on.
 - `doc` is the open photo’s `EditDoc`, so existing tools keep working.
+- `openNeighbour` opens the photo `photoAfter` the current one. Moving between photos is not an undo step.
 - A look change writes `withLookField` to every selected photo, unless isolation is on.
 - `past` and `future` store `Batch` instead of `EditDoc`. Unchanged photos are shared between steps, so this stays small.
 - Only the open photo has preview bitmaps in memory. Filmstrip thumbnails are small and rendered one at a time through `PhotoEngine`.
@@ -158,6 +163,7 @@ Auto also pulls every photo towards mid-brightness, so deliberately dark or brig
 **Unit tests**
 
 - `withLookField` replaces only the named field on the target look.
+- `photoAfter` returns the photo one step away in batch order, and returns nothing at either end.
 - A batch look change updates every selected photo and leaves unselected photos alone.
 - Isolation keeps a later look change on the open photo only.
 - Copy, paste and Apply to batch copy colour and effect, and leave crop, text, overlay and blend alone.
@@ -169,6 +175,7 @@ Auto also pulls every photo towards mid-brightness, so deliberately dark or brig
 **On a device or emulator**
 
 - Pick 2 photos and 30 photos. Confirm the editor opens immediately, the filmstrip selection, live sliders and isolated correction.
+- Slide left and right on the photo. Confirm the next or previous photo opens, the ends stay put, hold-to-compare still works, and Crop still uses its own drags.
 - Copy edits from one photo and paste onto others.
 - Save the selection and confirm each file matches that photo’s full pixel size, less any crop.
 - Close the app and reopen the batch.

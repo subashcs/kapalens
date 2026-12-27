@@ -8,8 +8,11 @@ import com.kapalens.app.engine.Channel
 import com.kapalens.app.engine.Effect
 import com.kapalens.app.engine.Hsl
 import com.kapalens.app.engine.Look
+import com.kapalens.app.engine.Mask
+import com.kapalens.app.engine.MaskKind
 import com.kapalens.app.engine.PhotoFilter
 import com.kapalens.app.engine.Pt
+import com.kapalens.app.engine.STRAIGHT
 
 data class Draft(
     val batch: Batch,
@@ -18,7 +21,7 @@ data class Draft(
 )
 
 fun encodeDraft(draft: Draft): String = buildString {
-    append("{\"version\":2,\"open\":")
+    append("{\"version\":3,\"open\":")
     append(quote(draft.open.orEmpty()))
     append(",\"selected\":[")
     draft.selected.forEachIndexed { i, name ->
@@ -96,8 +99,57 @@ private fun encodeDoc(doc: EditDoc): String {
             append(",\"finish\":").append(quote(t.finish.name))
             append('}')
         }
+        append("],\"masks\":[")
+        doc.masks.forEachIndexed { i, m ->
+            if (i > 0) append(',')
+            append("{\"id\":").append(m.id)
+            append(",\"kind\":").append(quote(m.kind.name))
+            append(",\"box\":[").append(m.left).append(',').append(m.top).append(',').append(m.right).append(',').append(m.bottom).append(']')
+            append(",\"feather\":").append(m.feather)
+            append(",\"invert\":").append(m.invert)
+            append(",\"look\":").append(encodeLook(m.look))
+            if (m.points.isNotEmpty()) {
+                append(",\"path\":[")
+                m.points.forEachIndexed { p, pt ->
+                    if (p > 0) append(',')
+                    append('[').append(pt.x).append(',').append(pt.y).append(']')
+                }
+                append(']')
+            }
+            append('}')
+        }
         append("]}")
     }
+}
+
+private fun encodeLook(k: Look): String = buildString {
+    append("{\"filter\":").append(quote(k.filter.name))
+    append(",\"strength\":").append(k.strength)
+    append(",\"adjust\":{")
+    Adj.entries.forEachIndexed { i, a ->
+        if (i > 0) append(',')
+        append(quote(a.name)).append(':').append(k.adjust[a])
+    }
+    append("},\"hsl\":[")
+    k.hsl.forEachIndexed { i, h ->
+        if (i > 0) append(',')
+        append('[').append(h.hue).append(',').append(h.sat).append(',').append(h.lum).append(']')
+    }
+    append("],\"curves\":[")
+    k.curves.forEachIndexed { i, c ->
+        if (i > 0) append(',')
+        append('[')
+        c.forEachIndexed { p, pt ->
+            if (p > 0) append(',')
+            append('[').append(pt.x).append(',').append(pt.y).append(']')
+        }
+        append(']')
+    }
+    append("],\"effect\":").append(quote(k.effect.name))
+    append(",\"effectAmount\":").append(k.effectAmount)
+    append(",\"blend\":").append(quote(k.blend.name))
+    append(",\"blendAmount\":").append(k.blendAmount)
+    append('}')
 }
 
 private fun decodeDoc(j: Json.Obj, exists: (String) -> Boolean): EditDoc? {
@@ -148,6 +200,53 @@ private fun decodeDoc(j: Json.Obj, exists: (String) -> Boolean): EditDoc? {
                 TextFinish.valueOf((t["finish"] as Json.Str).value),
             )
         },
+        masks = ((j["masks"] as? Json.Arr)?.items ?: emptyList()).mapNotNull { decodeMask(it as? Json.Obj) },
+    )
+}
+
+private fun decodeMask(j: Json.Obj?): Mask? = runCatching {
+    val m = j ?: return null
+    val box = (m["box"] as Json.Arr).items.map { (it as Json.Num).value }
+    val kind = MaskKind.valueOf((m["kind"] as Json.Str).value)
+    val path = ((m["path"] as? Json.Arr)?.items ?: emptyList()).map { p ->
+        val pt = (p as Json.Arr).items.map { (it as Json.Num).value }
+        Pt(pt[0], pt[1])
+    }
+    if (kind == MaskKind.FREE && path.size < 3) return null
+    Mask(
+        id = (m["id"] as Json.Num).value.toLong(),
+        kind = kind,
+        left = box[0], top = box[1], right = box[2], bottom = box[3],
+        feather = (m["feather"] as? Json.Num)?.value ?: .2f,
+        invert = (m["invert"] as? Json.Bool)?.value ?: false,
+        look = decodeLook(m["look"] as? Json.Obj),
+        points = path,
+    )
+}.getOrNull()
+
+private fun decodeLook(j: Json.Obj?): Look {
+    if (j == null) return Look()
+    val adjust = j["adjust"] as? Json.Obj
+    val hsl = (j["hsl"] as? Json.Arr)?.items
+    val curves = (j["curves"] as? Json.Arr)?.items
+    return Look(
+        filter = (j["filter"] as? Json.Str)?.value?.let { runCatching { PhotoFilter.valueOf(it) }.getOrNull() } ?: PhotoFilter.NONE,
+        strength = (j["strength"] as? Json.Num)?.value ?: 1f,
+        adjust = Adjust(Adj.entries.map { (adjust?.get(it.name) as? Json.Num)?.value ?: 0f }),
+        hsl = List(Band.entries.size) { i ->
+            val h = ((hsl?.getOrNull(i) as? Json.Arr)?.items ?: listOf(Json.Num(0f), Json.Num(0f), Json.Num(0f))).map { (it as Json.Num).value }
+            Hsl(h[0], h[1], h[2])
+        },
+        curves = List(Channel.entries.size) { i ->
+            ((curves?.getOrNull(i) as? Json.Arr)?.items ?: emptyList()).map { p ->
+                val pt = (p as Json.Arr).items.map { (it as Json.Num).value }
+                Pt(pt[0], pt[1])
+            }.ifEmpty { STRAIGHT }
+        },
+        effect = (j["effect"] as? Json.Str)?.value?.let { runCatching { Effect.valueOf(it) }.getOrNull() } ?: Effect.NONE,
+        effectAmount = (j["effectAmount"] as? Json.Num)?.value ?: .6f,
+        blend = (j["blend"] as? Json.Str)?.value?.let { runCatching { Blend.valueOf(it) }.getOrNull() } ?: Blend.SCREEN,
+        blendAmount = (j["blendAmount"] as? Json.Num)?.value ?: .6f,
     )
 }
 

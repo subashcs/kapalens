@@ -14,17 +14,18 @@ import kotlin.math.sqrt
 /**
  * Edits ARGB pixels. Pure Kotlin, so it runs in plain unit tests.
  *
- * Order: filter -> sliders -> HSL -> curves -> double exposure -> sharpen -> effect -> vignette and grain.
+ * Order: filter -> sliders -> HSL -> curves -> double exposure -> local masks -> sharpen -> effect -> vignette and grain.
  * Sizes scale with the image, so the preview matches the full-size export.
  */
 object PhotoEngine {
 
     /** [overlay] is the double-exposure photo at the same size. Null result means [active] turned false. */
     fun apply(
-        src: IntArray, w: Int, h: Int, look: Look, overlay: IntArray? = null, active: () -> Boolean = { true },
+        src: IntArray, w: Int, h: Int, look: Look, overlay: IntArray? = null,
+        masks: List<Mask> = emptyList(), active: () -> Boolean = { true },
     ): IntArray? {
         require(w > 0 && h > 0 && src.size >= w * h) { "Bad image size" }
-        return strip(src, w, h, 0, 0, h, look, overlay, active)
+        return strip(src, w, h, 0, 0, h, look, overlay, masks, active)
     }
 
     /** How many rows above and below a strip can affect it. */
@@ -39,7 +40,8 @@ object PhotoEngine {
      * [src] and [overlay] start at row [first], and must hold [reach] extra rows on each side where the image has them.
      */
     fun strip(
-        src: IntArray, w: Int, h: Int, first: Int, from: Int, to: Int, look: Look, overlay: IntArray? = null, active: () -> Boolean = { true },
+        src: IntArray, w: Int, h: Int, first: Int, from: Int, to: Int, look: Look, overlay: IntArray? = null,
+        masks: List<Mask> = emptyList(), active: () -> Boolean = { true },
     ): IntArray? {
         val held = min(src.size / w, h - first)
         val margin = reach(w, h, look)
@@ -49,6 +51,8 @@ object PhotoEngine {
         val unit = min(w, h) / 1080f
         var now = IntArray(w * held)
         grade(src, now, w, held, look, overlay)
+        if (!active()) return null
+        mixMasks(now, w, h, first, held, masks)
         if (!active()) return null
 
         val sharp = look.adjust[Adj.SHARPNESS]
@@ -151,6 +155,33 @@ object PhotoEngine {
                 out[i] = pack(r, g, b)
             }
         }
+    }
+
+    /** Local filter and tonal Adjust, mixed by each mask. Coordinates are fractions of this picture. */
+    private fun mixMasks(px: IntArray, w: Int, h: Int, first: Int, held: Int, masks: List<Mask>) {
+        val live = masks.filter { it.hasLocalGrade() }
+        if (live.isEmpty()) return
+        val local = IntArray(px.size)
+        for (mask in live) {
+            grade(px, local, w, held, mask.localLook(), null)
+            rows(held) { row ->
+                val v = (first + row + .5f) / h
+                for (x in 0 until w) {
+                    val a = mask.coverage((x + .5f) / w, v)
+                    if (a <= 0f) continue
+                    val i = row * w + x
+                    px[i] = mix(px[i], local[i], a)
+                }
+            }
+        }
+    }
+
+    private fun mix(from: Int, to: Int, a: Float): Int {
+        if (a >= 1f) return to
+        val r = (from shr 16 and 255) + (((to shr 16 and 255) - (from shr 16 and 255)) * a)
+        val g = (from shr 8 and 255) + (((to shr 8 and 255) - (from shr 8 and 255)) * a)
+        val b = (from and 255) + (((to and 255) - (from and 255)) * a)
+        return pack(r / 255f, g / 255f, b / 255f)
     }
 
     private fun blend(a: Float, b: Float, mode: Blend) = when (mode) {
