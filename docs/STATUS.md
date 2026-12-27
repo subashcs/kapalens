@@ -52,7 +52,8 @@ Paths are under `android/app/src/main/java/com/kapalens/app/`, except Identity.
 | Area | What is built | Where |
 |---|---|---|
 | Engine | TypeScript port of filters, grading, masks, analyzer, histogram, cartoon | `web/src/engine/` |
-| UI | Home contact sheet, editor tools, privacy, settings, cartoon Save/Discard | `web/src/main.ts` |
+| UI | Home contact sheet, editor tools, privacy, settings, cartoon Save/Discard, Guide link | `web/src/main.ts` |
+| Guide and GEO | Crawlable user guide, public privacy page, robots, sitemap | `web/guide.html`, `web/privacy.html`, `web/public/` |
 | Storage | IndexedDB drafts and local settings | `web/src/store.ts` |
 
 ### iOS

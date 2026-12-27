@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#242628" />
+    <meta name="description" content="How to grade photos in Kapalens on the web: filters, colour, crop, local masks, batch editing, and Superhero cartoon." />
+    <meta property="og:title" content="Kapalens user guide" />
+    <meta property="og:description" content="How to grade photos in Kapalens on the web: filters, colour, crop, local masks, batch editing, and Superhero cartoon." />
+    <meta property="og:type" content="article" />
+    <title>Kapalens user guide</title>
+    <link rel="stylesheet" href="/pages.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "HowTo",
+        "name": "Grade a photo in Kapalens on the web",
+        "description": "Open a photo in the Kapalens browser editor, apply a filter or adjustments, then save a full-resolution picture.",
+        "step": [
+          { "@type": "HowToStep", "name": "Choose photos", "text": "On Home, tap Choose photos or Take a photo." },
+          { "@type": "HowToStep", "name": "Grade", "text": "Use Filters, Adjust, Local, Crop, Effects, Text, HSL, Curves, or Double exposure." },
+          { "@type": "HowToStep", "name": "Save", "text": "Tap Save to download the full-resolution picture." }
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Does Kapalens upload my photos?", "acceptedAnswer": { "@type": "Answer", "text": "Editing photos stay in this browser. Superhero cartoon is the only feature that may send one chosen photo over HTTPS to a free public model." } },
+          { "@type": "Question", "name": "How do I grade only part of a photo?", "acceptedAnswer": { "@type": "Answer", "text": "Open Local, choose Oval, Rectangle, or Freehand, drag a shape on the photo, then apply a filter or tonal Adjust to that shape." } },
+          { "@type": "Question", "name": "Can I edit several photos at once?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Choose up to 30 photos. Filters and most grades apply to the whole batch. On Adjust, This photo keeps later grade changes on the open picture until you switch back to Whole batch. HSL sliders change only the open photo. Local masks stay on the open photo." } },
+          { "@type": "Question", "name": "How do I compare with the original?", "acceptedAnswer": { "@type": "Answer", "text": "Hold the photo. Kapalens shows the original until you lift your finger or pointer." } },
+          { "@type": "Question", "name": "Does Superhero cartoon need the network?", "acceptedAnswer": { "@type": "Answer", "text": "Kapalens may try free public cartoon models over HTTPS. If those models are busy or the browser blocks the call, Kapalens draws the look on this device." } },
+          { "@type": "Question", "name": "Where do saved pictures go?", "acceptedAnswer": { "@type": "Answer", "text": "Save downloads the full-resolution picture to your device. Share uses the browser share sheet when one is available." } },
+          { "@type": "Question", "name": "Does Kapalens keep location in the saved picture?", "acceptedAnswer": { "@type": "Answer", "text": "No. Location is never written into exports." } }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="back" href="/">Back to Kapalens</a>
+    <h1>Kapalens user guide</h1>
+    <p class="lede">Filters, colour and effects for professional photographers. This guide covers the Kapalens editor in the browser.</p>
+    <nav class="toc" aria-label="Guide sections">
+      <strong>On this page</strong>
+      <ol>
+        <li><a href="#what">What Kapalens is</a></li>
+        <li><a href="#home">Home</a></li>
+        <li><a href="#batch">Batch</a></li>
+        <li><a href="#basics">Editor basics</a></li>
+        <li><a href="#tools">Tools</a></li>
+        <li><a href="#save">Save and share</a></li>
+        <li><a href="#cartoon">Superhero cartoon</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#questions">Questions</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="what">What Kapalens is</h2>
+    <p>Kapalens is a photo editor for colour grading. On the web it runs in the browser. Colour grading stays on this device. There is no account, ads, analytics, or subscription.</p>
+
+    <h2 id="home">Home</h2>
+    <p>Home shows the Kapalens mark, a contact sheet or the photos you are editing, and the main actions.</p>
+    <ul>
+      <li><strong>Choose photos</strong> opens the file picker. You can choose up to 30 photos.</li>
+      <li><strong>Take a photo</strong> opens the camera when the browser allows it.</li>
+      <li><strong>Superhero cartoon</strong> turns one photo into a cinematic comic still. It does not open the editor.</li>
+      <li><strong>Guide</strong> opens this page.</li>
+      <li><strong>Privacy</strong> explains what stays on this device.</li>
+    </ul>
+    <p>While a draft is open, the photos replace the contact sheet. <strong>Continue editing</strong> sits on those photos. <strong>Remove</strong> clears the draft after you confirm. Saved pictures are kept. If a draft is already open, Choose photos reads <strong>Choose other photos</strong> and asks before replacing the draft.</p>
+
+    <h2 id="batch">Batch</h2>
+    <p>Choose up to 30 photos. Filters and most grades apply to the whole batch. On Adjust, <strong>This photo</strong> keeps later grade changes on the open picture until you switch back to <strong>Whole batch</strong>. The filmstrip under the photo moves through the batch. You can also swipe the photo, except while Crop, Text, or Local is active. Left and right arrow keys still move through the batch. HSL Hue, Saturation, and Luminance sliders change only the open photo. Local masks stay on the open photo.</p>
+
+    <h2 id="basics">Editor basics</h2>
+    <ul>
+      <li>Hold the photo to compare with the original.</li>
+      <li>Undo and redo sit in the top bar. Kapalens records one checkpoint before a discrete edit or at the start of a drag.</li>
+      <li>Full screen hides the editor chrome. It is a view control, not part of the picture.</li>
+      <li>Histogram and clipping stay hidden until you turn them on in Settings. Histogram shows the RGB graph. Clipping marks lost shadows in blue and lost highlights in red.</li>
+    </ul>
+
+    <h2 id="tools">Tools</h2>
+    <p>The editor tools are Filters, Adjust, Local, Crop, Effects, Text, HSL, Curves, and Double exposure.</p>
+
+    <h3 id="filters">Filters</h3>
+    <p>Pick a look from the everyday, film, moody, retro, and monochrome recipes. Recommended filters are marked for the open photo. After you pick a filter, set Strength. Hold the photo to see the original.</p>
+
+    <h3 id="adjust">Adjust</h3>
+    <p>Adjust Exposure, Contrast, Highlights, Shadows, Warmth, Tint, Saturation, Fade, Sharpness, Grain, and Vignette. <strong>Auto</strong> grades from the photo. <strong>Reset all</strong> clears the sliders. <strong>Whole batch</strong> applies those changes to every open picture. <strong>This photo</strong> keeps later grade changes, including Filters and other batch grades, on the open picture until you switch back to <strong>Whole batch</strong>.</p>
+
+    <h3 id="local">Local</h3>
+    <p>Grade only part of a photo. Choose Oval, Rectangle, or Freehand, then drag on the photo. You can keep up to 8 shapes. Tap a shape to change it. On a selected shape you can apply a Filter or tonal Adjust, set Feather, Invert, or Delete. Local edits stay on the open photo. Masks stay on the subject through crop, rotate, and flip.</p>
+
+    <h3 id="crop">Crop</h3>
+    <p>Choose Free, Original, 1:1, 4:5, 3:4, 9:16, 16:9, or 3:2. Drag a corner to crop. Drag inside the frame to move it. Rotate, Flip across, Flip down, or Reset.</p>
+
+    <h3 id="effects">Effects</h3>
+    <p>Choose None, Glitch, RGB shift, VHS, Warm leak, or Rose leak, then set Amount.</p>
+
+    <h3 id="text">Text</h3>
+    <p>Add words, then drag them into place. Choose Sans, Serif, Heavy, Narrow, Script, or Typed. Finishes are Plain, Shadow, Outline, and Label. Set colour, Size, and Angle. Edit words, Delete, or Done.</p>
+
+    <h3 id="hsl">HSL</h3>
+    <p>Work on eight bands: Red, Orange, Yellow, Green, Aqua, Blue, Purple, and Magenta. For the selected band, set Hue, Saturation, and Luminance. Those sliders change only the open photo. Reset all clears every band. Reset all follows <strong>Whole batch</strong> or <strong>This photo</strong>.</p>
+
+    <h3 id="curves">Curves</h3>
+    <p>Shape RGB or the Red, Green, or Blue channel. Drag a point. Double-click resets the channel. Reset restores a straight curve.</p>
+
+    <h3 id="double">Double exposure</h3>
+    <p>Lay a second photo over this one. Choose Screen, Lighten, Multiply, or Overlay, then set Amount. Change photo or Remove the overlay.</p>
+
+    <h2 id="save">Save and share</h2>
+    <p>Save downloads the full-resolution picture as <code>kapalens.jpg</code>. Share uses the browser share sheet when one is available. Preview and export use the same rendering pipeline. Location is never written into exports.</p>
+
+    <h2 id="cartoon">Superhero cartoon</h2>
+    <p>Superhero cartoon uses one photo. Kapalens may send that photo over HTTPS to free public cartoon models. If those models are busy or the browser blocks the call, Kapalens draws ink, posterized colour, and a movie-poster grade on this device. The result is a preview with Save or Discard. It does not open the editor, and it leaves any draft already on Home as it is. Save writes the cartoon at the original pixel size.</p>
+
+    <h2 id="privacy">Privacy</h2>
+    <p>Kapalens has no account, ads, or analytics. Photos you edit stay in this browser. Drafts stay until you remove them. Saved pictures download to your device. Read the <a href="/privacy.html">privacy policy</a>.</p>
+
+    <h2 id="questions">Questions</h2>
+    <dl>
+      <dt>Does Kapalens upload my photos?</dt>
+      <dd>Editing photos stay in this browser. Superhero cartoon is the only feature that may send one chosen photo over HTTPS to a free public model.</dd>
+      <dt>How do I grade only part of a photo?</dt>
+      <dd>Open Local, choose Oval, Rectangle, or Freehand, drag a shape on the photo, then apply a filter or tonal Adjust to that shape.</dd>
+      <dt>Can I edit several photos at once?</dt>
+      <dd>Yes. Choose up to 30 photos. Filters and most grades apply to the whole batch. On Adjust, This photo keeps later grade changes on the open picture until you switch back to Whole batch. HSL sliders change only the open photo. Local masks stay on the open photo.</dd>
+      <dt>How do I compare with the original?</dt>
+      <dd>Hold the photo. Kapalens shows the original until you lift your finger or pointer.</dd>
+      <dt>Does Superhero cartoon need the network?</dt>
+      <dd>Kapalens may try free public cartoon models over HTTPS. If those models are busy or the browser blocks the call, Kapalens draws the look on this device.</dd>
+      <dt>Where do saved pictures go?</dt>
+      <dd>Save downloads the full-resolution picture to your device. Share uses the browser share sheet when one is available.</dd>
+      <dt>Does Kapalens keep location in the saved picture?</dt>
+      <dd>No. Location is never written into exports.</dd>
+    </dl>
+  </body>
+</html>

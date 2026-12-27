@@ -312,7 +312,10 @@ function home() {
       <button class="btn ${draft ? "" : "primary"}" data-act="choose">${icons.photos}${draft ? "Choose other photos" : "Choose photos"}</button>
       <button class="btn" data-act="camera">${icons.camera}Take a photo</button>
       <button class="btn cartoon" data-act="cartoon">${icons.spark}Superhero cartoon</button>
-      <button class="btn quiet" data-act="privacy">Privacy</button>
+      <div class="quiet-row">
+        <a class="btn quiet" href="/guide.html">Guide</a>
+        <button class="btn quiet" data-act="privacy">Privacy</button>
+      </div>
     </div>
   </div>`;
 }
@@ -464,6 +467,7 @@ function privacy() {
     <p>Kapalens has no account, ads, or analytics. Photos you edit stay on this device. Location is never written into exports.</p>
     <p>Superhero cartoon is the only network feature. If you start it, Kapalens may send that one photo over HTTPS to free public cartoon models. If those models are busy or the browser blocks the call, Kapalens draws the look on this device.</p>
     <p>Drafts stay in this browser until you remove them. Saved pictures download to your device.</p>
+    <p><a href="/privacy.html">Read the public privacy policy</a></p>
   </div>`;
 }
 

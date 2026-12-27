@@ -153,6 +153,8 @@ img, canvas { max-width: 100%; }
 }
 
 .actions { display: grid; gap: 10px; }
+.quiet-row { display: flex; justify-content: center; gap: 8px; }
+.quiet-row .btn { text-decoration: none; }
 .btn {
   min-height: 54px;
   border: 1px solid var(--edge);
@@ -499,6 +501,7 @@ img, canvas { max-width: 100%; }
 }
 .page h1 { font-family: Palatino, serif; font-weight: 500; }
 .page p, .page li { color: var(--dim); }
+.page a { color: var(--safelight); }
 .cartoon-page {
   height: 100%;
   display: grid;

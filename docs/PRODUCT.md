@@ -18,7 +18,7 @@ Kapalens is a photo editor for professional colour grading. It stays local, quie
 
 ## Home
 
-One screen: mark, wordmark, contact sheet or draft photos, Choose photos, Take a photo, Superhero cartoon, Privacy.
+One screen: mark, wordmark, contact sheet or draft photos, Choose photos, Take a photo, Superhero cartoon, Privacy. On the web, Home also links to Guide.
 
 While a draft is open, Continue editing sits on the photos and Remove clears them.
 
