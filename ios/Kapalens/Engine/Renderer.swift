@@ -134,6 +134,27 @@ enum PhotoRenderer {
         }
         return Photo(id: UUID().uuidString, width: w, height: h, pixels: pixels)
     }
+
+    static func clipOverlay(_ reading: HistogramReading) -> UIImage {
+        var rgba = [UInt8](repeating: 0, count: reading.clips.count * 4)
+        for i in reading.clips.indices {
+            if reading.clips[i] == Clip.shadow.rawValue {
+                rgba[i * 4 + 2] = 128
+                rgba[i * 4 + 3] = 128
+            } else if reading.clips[i] == Clip.highlight.rawValue {
+                rgba[i * 4] = 128
+                rgba[i * 4 + 3] = 128
+            }
+        }
+        let data = Data(rgba)
+        let provider = CGDataProvider(data: data as CFData)!
+        let cg = CGImage(
+            width: reading.width, height: reading.height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: reading.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+        )!
+        return UIImage(cgImage: cg)
+    }
 }
 
 extension UIColor {

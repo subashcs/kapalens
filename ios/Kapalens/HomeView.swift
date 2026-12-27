@@ -7,6 +7,7 @@ struct HomeView: View {
     @State private var cartoonItem: PhotosPickerItem?
     @State private var confirmCartoon = false
     @State private var confirmNew = false
+    @State private var confirmRemove = false
     @State private var pending: (() -> Void)?
     @State private var showCamera = false
     @State private var showLibrary = false
@@ -17,29 +18,30 @@ struct HomeView: View {
             let wide = geo.size.width > geo.size.height
             Group {
                 if wide {
-                    HStack(spacing: 20) {
+                    HStack(alignment: .top, spacing: 20) {
                         sheet.frame(maxWidth: .infinity, maxHeight: .infinity)
-                        VStack(alignment: .leading) {
+                        VStack(alignment: .leading, spacing: 0) {
                             header
-                            Spacer()
+                            Spacer(minLength: 16)
                             actions
                         }
-                        .frame(width: 320)
+                        .frame(width: min(320, geo.size.width * 0.42))
                     }
                 } else {
                     VStack(spacing: 16) {
                         header
-                        sheet.frame(maxHeight: .infinity)
+                        sheet.frame(maxWidth: .infinity, maxHeight: .infinity)
                         actions
                     }
                 }
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
         }
         .photosPicker(isPresented: $showLibrary, selection: $picker, maxSelectionCount: batchLimit, matching: .images)
         .photosPicker(isPresented: $showCartoonPick, selection: $cartoonItem, matching: .images)
         .onChange(of: picker) { _, items in
-            Task { await load(items, replace: true) }
+            Task { await load(items) }
         }
         .onChange(of: cartoonItem) { _, item in
             Task { await loadCartoon(item) }
@@ -61,83 +63,147 @@ struct HomeView: View {
         } message: {
             Text("It replaces the photos you're working on. Photos saved to your library are kept.")
         }
+        .alert(model.docs.count == 1 ? "Remove this photo?" : "Remove these photos?", isPresented: $confirmRemove) {
+            Button("Remove", role: .destructive) { model.discardDraft() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This clears the photos you're working on. Photos saved to your library are kept.")
+        }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 Mark()
-                Text("Kapalens").font(.custom("Palatino", size: 34)).foregroundStyle(Palette.chalk)
+                Text("Kapalens")
+                    .font(.custom("Palatino", size: 34))
+                    .foregroundStyle(Palette.chalk)
             }
-            Text("Colour grading that stays on this device.").foregroundStyle(Palette.dim)
+            Rectangle().fill(Palette.safelight).frame(width: 36, height: 3)
+            Text("Filters, colour and effects for your photos.")
+                .font(.body)
+                .foregroundStyle(Palette.dim)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private var actions: some View {
         VStack(spacing: 10) {
-            Button("Choose photos") { start { showLibrary = true } }
+            if model.hasDraft {
+                Button { start { showLibrary = true } } label: {
+                    ActionLabel(icon: .library, title: "Choose other photos")
+                }
+                .buttonStyle(QuietButton())
+            } else {
+                Button { start { showLibrary = true } } label: {
+                    ActionLabel(icon: .library, title: "Choose photos", bold: true)
+                }
                 .buttonStyle(PrimaryButton())
-            Button("Take a photo") { start { showCamera = true } }
-                .buttonStyle(QuietButton())
-            Button("Superhero cartoon") { confirmCartoon = true }
-                .buttonStyle(QuietButton())
+            }
+            Button { start { showCamera = true } } label: {
+                ActionLabel(icon: .camera, title: "Take a photo")
+            }
+            .buttonStyle(QuietButton())
+            Button { confirmCartoon = true } label: {
+                ActionLabel(icon: .superhero, title: "Superhero cartoon")
+            }
+            .buttonStyle(QuietButton(tint: Palette.safelight, stroke: Palette.safelight))
             Button("Privacy") { model.screen = .privacy }
+                .font(.subheadline)
                 .foregroundStyle(Palette.dim)
+                .frame(minHeight: 36)
         }
     }
 
     @ViewBuilder private var sheet: some View {
         if model.hasDraft {
             ZStack(alignment: .bottom) {
-                draftGrid
-                Button("Continue editing") { model.screen = .editor }
-                    .buttonStyle(PrimaryButton())
+                draftSheet
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.screen = .editor }
+                Button { model.screen = .editor } label: {
+                    ActionLabel(icon: .edit, title: "Continue editing", bold: true)
+                }
+                .buttonStyle(PrimaryButton())
                     .padding(16)
+                    .accessibilityHint("Opens the editor")
                 VStack {
                     HStack {
                         Spacer()
-                        Button("×") { model.discardDraft() }
-                            .padding(8)
-                            .background(.black.opacity(0.7))
-                            .foregroundStyle(Palette.chalk)
+                        Button {
+                            confirmRemove = true
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(Palette.chalk)
+                                .frame(width: 44, height: 44)
+                                .background(Color.black.opacity(0.7))
+                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        }
+                        .accessibilityLabel("Remove photos")
+                        .padding(8)
                     }
                     Spacer()
                 }
             }
             .background(Palette.tray)
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
         } else {
             ContactSheet()
         }
     }
 
-    private var draftGrid: some View {
-        let columns = model.docs.count == 1 ? 1 : model.docs.count <= 4 ? 2 : 3
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: columns), spacing: 4) {
-            ForEach(Array(model.docs.enumerated()), id: \.offset) { _, doc in
-                if let id = doc.photo, let photo = model.photos[id] {
-                    let out = PhotoRenderer.finishPixels(photo: photo, overlay: nil, doc: doc, maxSide: 240)
-                    Image(uiImage: PhotoRenderer.image(from: out.pixels, width: out.width, height: out.height, texts: doc.texts))
-                        .resizable()
-                        .scaledToFill()
-                        .clipped()
+    @ViewBuilder private var draftSheet: some View {
+        if model.docs.count == 1, let doc = model.docs.first, let id = doc.photo, let photo = model.photos[id] {
+            GeometryReader { geo in
+                let aspect = CGFloat(max(doc.frameAspect, 0.2))
+                let width = min(geo.size.width - 12, (geo.size.height - 12) * aspect)
+                let height = width / aspect
+                GradedThumb(photo: photo, doc: doc, side: 720)
+                    .frame(width: width, height: height)
+                    .clipped()
+                    .padding(6)
+                    .background(Palette.tray)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        } else {
+            let columns = model.docs.count <= 4 ? 2 : 3
+            let rows = Int(ceil(Double(model.docs.count) / Double(columns)))
+            VStack(spacing: 4) {
+                ForEach(0..<rows, id: \.self) { row in
+                    HStack(spacing: 4) {
+                        ForEach(0..<columns, id: \.self) { col in
+                            let i = row * columns + col
+                            if model.docs.indices.contains(i), let id = model.docs[i].photo, let photo = model.photos[id] {
+                                GradedThumb(photo: photo, doc: model.docs[i], side: 360)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .clipped()
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
                 }
             }
+            .padding(6)
         }
-        .padding(6)
     }
 
     private func start(_ action: @escaping () -> Void) {
         if model.hasDraft { pending = action; confirmNew = true } else { action() }
     }
 
-    private func load(_ items: [PhotosPickerItem], replace: Bool) async {
+    private func load(_ items: [PhotosPickerItem]) async {
         var images: [UIImage] = []
         for item in items {
             if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
                 images.append(image)
             }
         }
-        if !images.isEmpty { model.open(images: images, replace: replace) }
+        if !images.isEmpty { model.open(images: images, replace: true) }
         picker = []
     }
 
@@ -152,46 +218,39 @@ struct ContactSheet: View {
     @State private var prints: [String: UIImage] = [:]
 
     var body: some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 4)
-        LazyVGrid(columns: columns, spacing: 4) {
-            ForEach(contactFilters, id: \.self) { id in
-                if let image = prints[id] {
-                    Image(uiImage: image).resizable().scaledToFill().clipped()
-                } else {
-                    Palette.bench
+        VStack(spacing: 4) {
+            ForEach(0..<3, id: \.self) { row in
+                HStack(spacing: 4) {
+                    ForEach(0..<4, id: \.self) { col in
+                        let id = contactFilters[row * 4 + col]
+                        Group {
+                            if let image = prints[id] {
+                                Image(uiImage: image).resizable().scaledToFill()
+                            } else {
+                                Palette.bench
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
+                        .accessibilityHidden(true)
+                    }
                 }
+                .frame(maxHeight: .infinity)
             }
         }
         .padding(6)
         .background(Palette.tray)
+        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .accessibilityLabel("Sample contact sheet")
         .task {
-            let scene = sampleScene(w: 120, h: 150)
+            let scene = sampleScene(w: 160, h: 200)
             for id in contactFilters {
                 var look = Look()
                 look.filter = id
-                let pixels = PhotoEngine.apply(scene, w: 120, h: 150, look: look)
-                prints[id] = PhotoRenderer.image(from: pixels, width: 120, height: 150)
+                let pixels = PhotoEngine.apply(scene, w: 160, h: 200, look: look)
+                prints[id] = PhotoRenderer.image(from: pixels, width: 160, height: 200)
             }
         }
-    }
-}
-
-struct PrimaryButton: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Palette.safelight)
-            .foregroundStyle(Palette.bench)
-            .fontWeight(.semibold)
-    }
-}
-
-struct QuietButton: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .overlay(Rectangle().stroke(Palette.edge))
-            .foregroundStyle(Palette.chalk)
     }
 }
 

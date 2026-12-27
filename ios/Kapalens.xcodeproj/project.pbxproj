@@ -24,6 +24,8 @@
 		A1000000000000000000000F /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000F /* Renderer.swift */; };
 		A10000000000000000000010 /* SampleScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* SampleScene.swift */; };
 		A10000000000000000000011 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* Assets.xcassets */; };
+		A10000000000000000000012 /* PhotoCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* PhotoCanvas.swift */; };
+		A10000000000000000000013 /* Icons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* Icons.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +47,8 @@
 		A20000000000000000000010 /* SampleScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleScene.swift; sourceTree = "<group>"; };
 		A20000000000000000000011 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000000000000000000012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000000000000000000014 /* PhotoCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoCanvas.swift; sourceTree = "<group>"; };
+		A20000000000000000000015 /* Icons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Icons.swift; sourceTree = "<group>"; };
 		A20000000000000000000013 /* Kapalens.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kapalens.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -72,9 +76,11 @@
 			children = (
 				A20000000000000000000001 /* KapalensApp.swift */,
 				A20000000000000000000002 /* Theme.swift */,
+				A20000000000000000000015 /* Icons.swift */,
 				A20000000000000000000003 /* EditorModel.swift */,
 				A20000000000000000000004 /* HomeView.swift */,
 				A20000000000000000000005 /* EditorView.swift */,
+				A20000000000000000000014 /* PhotoCanvas.swift */,
 				A20000000000000000000006 /* Store.swift */,
 				A20000000000000000000007 /* CartoonClient.swift */,
 				A40000000000000000000003 /* Engine */,
@@ -177,6 +183,8 @@
 				A10000000000000000000003 /* EditorModel.swift in Sources */,
 				A10000000000000000000004 /* HomeView.swift in Sources */,
 				A10000000000000000000005 /* EditorView.swift in Sources */,
+				A10000000000000000000012 /* PhotoCanvas.swift in Sources */,
+				A10000000000000000000013 /* Icons.swift in Sources */,
 				A10000000000000000000006 /* Store.swift in Sources */,
 				A10000000000000000000007 /* CartoonClient.swift in Sources */,
 				A10000000000000000000008 /* Look.swift in Sources */,

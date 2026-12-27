@@ -22,7 +22,7 @@ A photographer opening Kapalens sees the whole home page at once: the name, the 
 
 ## How it works for the user
 
-- Home opens on a dark bench. The Kapalens icon sits before **Kapalens** at the top, with a short safelight rule under the name and one line of copy: filters, colour and effects for your photos, and that Superhero cartoon may use a free online model.
+- Home opens on a dark bench. The Kapalens icon sits before **Kapalens** at the top, with a short safelight rule under the name and one line of copy: Filters, colour and effects for professional photographers.
 - With no draft, a contact sheet fills the middle. Twelve prints of the same lake scene show Original, Golden, News, Cassette, Slide, Portrait, Instant, Harbor, Fog, Midnight, Ember, and Paper. The prints share the leftover height, so the sheet shrinks to fit.
 - With a draft of one photo, that photo sits in the middle as a framed print, kept to its own proportions.
 - With a draft of two to four photos, Home shows a two-column sheet. Five or more photos use three columns. The cells share the leftover height.

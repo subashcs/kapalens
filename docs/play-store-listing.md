@@ -7,13 +7,15 @@ Owner approval is required before any of this copy or these assets are uploaded.
 | Field | Draft |
 |---|---|
 | Title | Kapalens |
-| Short description | Colour grading and film filters for photographers. |
+| Short description | Filters, colour and effects for professional photographers. |
 | Category | Photography |
 | Tags | photo editor, colour grading, filters |
 | Contact | Owner fills the Play Console email and website |
 | Privacy policy URL | Host `docs/privacy-policy.html` at a public HTTPS page, for example `https://kapalens.com/privacy` |
 
 ### Full description
+
+Filters, colour and effects for professional photographers.
 
 Kapalens is a photo editor for colour grading, film-inspired filters, crop, and tonal control.
 

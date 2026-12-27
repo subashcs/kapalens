@@ -127,6 +127,10 @@ func drawnFree(id: Int, path: [Pt]) -> Mask? {
     return Mask(id: id, kind: .free, left: left, top: top, right: right, bottom: bottom, points: path)
 }
 
+func hitMask(_ mask: Mask, _ u: Float, _ v: Float, slack: Float) -> Bool {
+    u >= mask.left - slack && u <= mask.right + slack && v >= mask.top - slack && v <= mask.bottom + slack
+}
+
 func movedMask(_ mask: Mask, dx: Float, dy: Float) -> Mask {
     let x = min(max(mask.left + dx, 0), max(1 - mask.width, 0))
     let y = min(max(mask.top + dy, 0), max(1 - mask.height, 0))
@@ -137,6 +141,26 @@ func movedMask(_ mask: Mask, dx: Float, dy: Float) -> Mask {
     next.bottom = min(y + mask.height, 1)
     if mask.kind == .free {
         next.points = mask.points.map { Pt(x: $0.x + (x - mask.left), y: $0.y + (y - mask.top)) }
+    }
+    return next
+}
+
+func resizedMask(_ mask: Mask, onLeft: Bool, onTop: Bool, x: Float, y: Float) -> Mask {
+    let ax = onLeft ? mask.right : mask.left
+    let ay = onTop ? mask.bottom : mask.top
+    let roomX = onLeft ? ax : 1 - ax
+    let roomY = onTop ? ay : 1 - ay
+    let w = min(max(onLeft ? ax - x : x - ax, min(maskMin, roomX)), roomX)
+    let h = min(max(onTop ? ay - y : y - ay, min(maskMin, roomY)), roomY)
+    var next = mask
+    next.left = onLeft ? ax - w : ax
+    next.top = onTop ? ay - h : ay
+    next.right = onLeft ? ax : ax + w
+    next.bottom = onTop ? ay : ay + h
+    if mask.kind == .free && !mask.points.isEmpty {
+        let sx = mask.width > 1e-5 ? next.width / mask.width : 1
+        let sy = mask.height > 1e-5 ? next.height / mask.height : 1
+        next.points = mask.points.map { Pt(x: next.left + ($0.x - mask.left) * sx, y: next.top + ($0.y - mask.top) * sy) }
     }
     return next
 }

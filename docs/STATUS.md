@@ -2,7 +2,7 @@
 
 _Last updated: 27 December 2026. Product overview is in [README.md](../README.md); the shared spec is in [PRODUCT.md](PRODUCT.md); engineering rules are in [AGENTS.md](../AGENTS.md)._
 
-**Kapalens** is a lightweight, offline-first photo editor for intelligent colour grading. The same product spec is implemented on Android, web, and iOS.
+**Kapalens** — Filters, colour and effects for professional photographers. It is a lightweight, offline-first photo editor for intelligent colour grading. The same product spec is implemented on Android, web, and iOS.
 
 **Where it stands:** Android remains the reference editor and Play release candidate. The Android project now lives in `android/`. Web and iOS apps follow [PRODUCT.md](PRODUCT.md). Signing, a live privacy URL, owner approval, device verification, and publishing remain.
 

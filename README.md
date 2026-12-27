@@ -1,5 +1,7 @@
 # Kapalens
 
+Filters, colour and effects for professional photographers.
+
 A lightweight, offline-first photo editor for intelligent colour grading, built for professional photographers.
 
 Kapalens focuses on fast, non-destructive colour grading, cropping, and essential tonal tools — inspired by the speed of **VSCO**, the tactile precision of **Snapseed**, and the colour controls of **Lightroom**, without accounts, cloud sync, ads, or bloat.
