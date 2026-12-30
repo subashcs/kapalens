@@ -74,9 +74,9 @@ test("robots and sitemap name the public pages", () => {
   const sitemap = read("public/sitemap.xml");
   assert.match(robots, /User-agent: \*/);
   assert.match(robots, /Allow: \//);
-  assert.match(robots, /Sitemap: \/sitemap.xml/);
+  assert.match(robots, /Sitemap: https:\/\/kapalens\.com\/sitemap\.xml/);
   for (const path of ["/", "/guide.html", "/privacy.html"]) {
-    assert.match(sitemap, new RegExp(`<loc>${path.replaceAll(".", "\\.")}</loc>`));
+    assert.match(sitemap, new RegExp(`<loc>https://kapalens\\.com${path.replaceAll(".", "\\.")}</loc>`));
   }
 });
 
@@ -92,4 +92,12 @@ test("production build inputs include the extra pages", () => {
   assert.match(vite, /guide\.html/);
   assert.match(vite, /privacy\.html/);
   assert.equal(existsSync(join(web, "pages.css")), true);
+});
+
+test("each page names its canonical kapalens.com URL", () => {
+  for (const [file, path] of [["index.html", "/"], ["guide.html", "/guide.html"], ["privacy.html", "/privacy.html"]]) {
+    const html = read(file);
+    assert.ok(html.includes(`<link rel="canonical" href="https://kapalens.com${path}" />`));
+    assert.ok(html.includes(`<meta property="og:url" content="https://kapalens.com${path}" />`));
+  }
 });

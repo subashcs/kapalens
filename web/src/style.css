@@ -502,23 +502,51 @@ img, canvas { max-width: 100%; }
 .page h1 { font-family: Palatino, serif; font-weight: 500; }
 .page p, .page li { color: var(--dim); }
 .page a { color: var(--safelight); }
-.cartoon-page {
+.hero-page {
   height: 100%;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 16px;
-  padding: 16px 20px 20px;
-  max-width: 720px;
-  margin: 0 auto;
+  grid-template-areas: "top" "stage" "panel";
 }
-.cartoon-page h1 { margin: 0; font-size: 22px; font-weight: 500; text-align: center; }
-.cartoon-page img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  background: var(--ink);
+.hero-page h1 { margin: 0 0 0 6px; font-size: 17px; font-weight: 600; white-space: nowrap; }
+.hero-page .grow { flex: 1; }
+.hero-page .stage { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+#hero { min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+#hero.movable { touch-action: none; cursor: grab; }
+#hero.movable:active { cursor: grabbing; }
+.hero-panel {
+  grid-area: panel;
+  background: var(--tray);
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  max-height: 50vh;
+  overflow: auto;
 }
-.cartoon-page .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hero-panel h2 { margin: 0; font-size: 17px; font-weight: 600; text-align: center; }
+.hero-panel .hint, .hero-panel .slider { margin: 0; }
+.hero-panel .slider { grid-template-columns: 92px 1fr; min-height: 36px; }
+.hero-panel .btn { min-height: 46px; }
+.hero-note { color: var(--chalk); }
+.hero-panel { grid-auto-rows: max-content; }
+.hero-picks { display: flex; gap: 12px; overflow-x: auto; }
+.hero-picks .thumbs { flex: 0 0 auto; overflow: visible; }
+.hero-picks .thumbs + .thumbs { border-left: 1px solid var(--edge); padding-left: 12px; }
+.hero-picks .thumb { width: 68px; font-size: 13px; gap: 4px; }
+.hero-picks img { width: 60px; height: 80px; object-fit: cover; display: block; background: var(--edge); }
+.hero-picks .thumb.on img { outline: 3px solid var(--safelight); outline-offset: -3px; }
+@media (min-aspect-ratio: 23/20) and (min-width: 560px) {
+  .hero-page {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "top top" "stage panel";
+  }
+  .hero-panel { max-height: none; padding: 16px; gap: 12px; }
+  .hero-picks { flex-direction: column; }
+  .hero-picks .thumbs + .thumbs { border-left: 0; border-top: 1px solid var(--edge); padding: 12px 0 4px; }
+}
 
 .busy {
   position: fixed;

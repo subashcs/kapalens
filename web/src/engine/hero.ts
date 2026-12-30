@@ -1,0 +1,253 @@
+import type { Photo } from "./doc.ts";
+
+export type Pixels = Pick<Photo, "width" | "height" | "pixels">;
+export type Point = [number, number];
+
+/**
+ * Where a face sits in a picture. `x` and `y` are the midpoint between the eyes as fractions of
+ * width and height. `span` is the distance between the eyes as a fraction of the shorter side.
+ * `angle` is the tilt of the eye line in degrees.
+ */
+export type FaceFit = { x: number; y: number; span: number; angle: number };
+
+export type Pose = {
+  id: string;
+  label: string;
+  art: string;
+  face: FaceFit;
+  /** Outline of the opening the face shows through, in fractions of the artwork. */
+  opening: Point[];
+};
+
+export type Hero = { id: string; name: string; poses: Pose[] };
+
+const W = 768, H = 1024;
+// The drawn eyes sit close to the hood, so the photo's eyes are placed a little lower and wider.
+function pose(id: string, label: string, left: Point, right: Point, outline: Point[]): Pose {
+  return {
+    id, label, art: `/heroes/galecrest-${id}.webp`,
+    face: {
+      x: (left[0] + right[0]) / 2 / W,
+      y: ((left[1] + right[1]) / 2 + (right[0] - left[0]) * 0.12) / H,
+      span: (Math.hypot(right[0] - left[0], right[1] - left[1]) * 1.08) / W,
+      angle: 0,
+    },
+    opening: outline.map(([x, y]) => [x / W, y / H]),
+  };
+}
+
+export const HEROES: Hero[] = [
+  {
+    id: "galecrest",
+    name: "Galecrest",
+    poses: [
+      pose("stance", "Stance", [352, 230], [414, 230], [
+        [328, 205], [360, 200], [384, 203], [408, 200], [440, 205], [446, 228], [441, 256], [436, 284],
+        [420, 306], [400, 322], [384, 326], [368, 322], [348, 306], [332, 284], [327, 256], [322, 228],
+      ]),
+      pose("fly", "Flying", [342, 313], [428, 313], [
+        [306, 290], [345, 280], [384, 264], [423, 280], [463, 290], [467, 330], [462, 362], [458, 404],
+        [430, 428], [408, 448], [384, 452], [360, 448], [338, 428], [310, 404], [306, 362], [300, 330],
+      ]),
+      pose("land", "Landing", [351, 225], [410, 225], [
+        [328, 206], [358, 202], [381, 205], [404, 202], [434, 206], [438, 226], [432, 250], [429, 280],
+        [414, 298], [396, 312], [381, 315], [366, 312], [348, 298], [333, 280], [329, 250], [323, 226],
+      ]),
+    ],
+  },
+];
+
+export const SPAN_MIN = 0.04;
+export const SPAN_MAX = 0.6;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** Starting guess for a typical portrait when no face was found. */
+export function defaultFit(): FaceFit {
+  return { x: 0.5, y: 0.36, span: 0.16, angle: 0 };
+}
+
+export function clampFit(fit: FaceFit): FaceFit {
+  return { x: clamp(fit.x, 0, 1), y: clamp(fit.y, 0, 1), span: clamp(fit.span, SPAN_MIN, SPAN_MAX), angle: clamp(fit.angle, -30, 30) };
+}
+
+/** Moves the photo under the opening by a drag measured in artwork pixels. */
+export function draggedFit(fit: FaceFit, slot: FaceFit, dx: number, dy: number, art: Pixels, photo: Pixels): FaceFit {
+  const scale = (fit.span * Math.min(photo.width, photo.height)) / (slot.span * Math.min(art.width, art.height));
+  const a = ((fit.angle - slot.angle) * Math.PI) / 180;
+  const mx = (dx * Math.cos(a) - dy * Math.sin(a)) * scale;
+  const my = (dx * Math.sin(a) + dy * Math.cos(a)) * scale;
+  return clampFit({ ...fit, x: fit.x - mx / photo.width, y: fit.y - my / photo.height });
+}
+
+/** Square region around the head, in photo pixels, used as the reference sent to the AI model. */
+export function headCrop(fit: FaceFit, w: number, h: number) {
+  const span = fit.span * Math.min(w, h);
+  const side = Math.min(w, h, span * 4.2);
+  const left = clamp(fit.x * w - side / 2, 0, w - side);
+  const top = clamp(fit.y * h + span * 0.4 - side / 2, 0, h - side);
+  return { left, top, side };
+}
+
+function inside(poly: Point[], x: number, y: number) {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+function boxBlur(src: Float32Array, w: number, h: number, r: number) {
+  const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
+  const n = 2 * r + 1;
+  for (let y = 0; y < h; y++) {
+    let s = 0;
+    for (let k = -r; k <= r; k++) s += src[y * w + clamp(k, 0, w - 1)];
+    for (let x = 0; x < w; x++) {
+      tmp[y * w + x] = s / n;
+      s += src[y * w + Math.min(w - 1, x + r + 1)] - src[y * w + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let k = -r; k <= r; k++) s += tmp[clamp(k, 0, h - 1) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = s / n;
+      s += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+    }
+  }
+  return out;
+}
+
+const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const luma = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
+
+/**
+ * Draws the user's face into the pose's opening with a comic finish:
+ * flattened tones, ink lines along features, and halftone dots in the shadows.
+ */
+export function composeHero(art: Pixels, photo: Pixels, slot: Pose, fit: FaceFit): Uint32Array {
+  const out = art.pixels.slice();
+  const poly: Point[] = slot.opening.map(([x, y]) => [x * art.width, y * art.height]);
+  const artSpan = slot.face.span * Math.min(art.width, art.height);
+  const pad = Math.ceil(artSpan * 0.3);
+  const x0 = Math.max(0, Math.floor(Math.min(...poly.map((p) => p[0]))) - pad);
+  const y0 = Math.max(0, Math.floor(Math.min(...poly.map((p) => p[1]))) - pad);
+  const w = Math.min(art.width, Math.ceil(Math.max(...poly.map((p) => p[0]))) + pad) - x0;
+  const h = Math.min(art.height, Math.ceil(Math.max(...poly.map((p) => p[1]))) + pad) - y0;
+  const n = w * h;
+
+  const photoSpan = fit.span * Math.min(photo.width, photo.height);
+  const scale = photoSpan / artSpan;
+  const a = ((fit.angle - slot.face.angle) * Math.PI) / 180;
+  const cos = Math.cos(a), sin = Math.sin(a);
+  const ax = slot.face.x * art.width, ay = slot.face.y * art.height;
+  const px = fit.x * photo.width, py = fit.y * photo.height;
+
+  const ch = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
+  const mask = new Float32Array(n);
+  const taps = clamp(Math.ceil(scale), 1, 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      mask[i] = inside(poly, x0 + x + 0.5, y0 + y + 0.5) ? 1 : 0;
+      for (let t = 0; t < taps * taps; t++) {
+        const dx = x0 + x + ((t % taps) + 0.5) / taps - ax;
+        const dy = y0 + y + (Math.floor(t / taps) + 0.5) / taps - ay;
+        const sx = clamp(px + (dx * cos - dy * sin) * scale - 0.5, 0, photo.width - 1);
+        const sy = clamp(py + (dx * sin + dy * cos) * scale - 0.5, 0, photo.height - 1);
+        const ix = Math.floor(sx), iy = Math.floor(sy);
+        const jx = Math.min(photo.width - 1, ix + 1), jy = Math.min(photo.height - 1, iy + 1);
+        const fx = sx - ix, fy = sy - iy;
+        const p00 = photo.pixels[iy * photo.width + ix], p10 = photo.pixels[iy * photo.width + jx];
+        const p01 = photo.pixels[jy * photo.width + ix], p11 = photo.pixels[jy * photo.width + jx];
+        for (let c = 0; c < 3; c++) {
+          const s = 16 - c * 8;
+          const top = ((p00 >>> s) & 255) * (1 - fx) + ((p10 >>> s) & 255) * fx;
+          const bot = ((p01 >>> s) & 255) * (1 - fx) + ((p11 >>> s) & 255) * fx;
+          ch[c][i] += (top * (1 - fy) + bot * fy) / (taps * taps);
+        }
+      }
+    }
+  }
+
+  // Measure the face and the artwork's own face so lighting can be evened out.
+  const mean = [0, 0, 0], artMean = [0, 0, 0];
+  let count = 0, artCount = 0;
+  const hist = new Float32Array(256);
+  for (let i = 0; i < n; i++) {
+    if (!mask[i]) continue;
+    count++;
+    for (let c = 0; c < 3; c++) mean[c] += ch[c][i];
+    hist[Math.round(luma(ch[0][i], ch[1][i], ch[2][i]))]++;
+    const p = art.pixels[(y0 + Math.floor(i / w)) * art.width + x0 + (i % w)];
+    const r = (p >>> 16) & 255, g = (p >>> 8) & 255, b = p & 255;
+    if (luma(r, g, b) > 110) { artMean[0] += r; artMean[1] += g; artMean[2] += b; artCount++; }
+  }
+  if (!count) return out;
+  for (let c = 0; c < 3; c++) { mean[c] /= count; artMean[c] = artCount ? artMean[c] / artCount : mean[c]; }
+  const pct = (q: number) => { let s = 0; for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= q * count) return v; } return 255; };
+  const lo = pct(0.03), mid = Math.max(8, pct(0.6)), hi = Math.max(mid + 8, pct(0.98));
+
+  // Keep the person's skin tone, lifting only very dark or very bright exposures part of the way.
+  const target = mid + (clamp(mid, 120, 200) - mid) * 0.8 + (165 - clamp(mid, 120, 200)) * 0.25;
+  const gain = target / mid;
+  const meanL = Math.max(1, luma(mean[0], mean[1], mean[2]));
+  const artL = Math.max(1, luma(artMean[0], artMean[1], artMean[2]));
+  const tint = mean.map((m, c) => 1 + (clamp((artMean[c] / artL) / Math.max(0.2, m / meanL), 0.8, 1.25) - 1) * 0.35);
+
+  const r1 = Math.max(1, Math.round(artSpan / 60));
+  const soft = ch.map((c) => boxBlur(c, w, h, r1));
+  const L = new Float32Array(n);
+  for (let i = 0; i < n; i++) L[i] = luma(soft[0][i], soft[1][i], soft[2][i]);
+  const wide = boxBlur(boxBlur(L, w, h, Math.round(artSpan / 14) || 1), w, h, Math.round(artSpan / 14) || 1);
+  const edge = boxBlur(mask, w, h, r1);
+  const inner = boxBlur(boxBlur(mask, w, h, Math.max(2, Math.round(artSpan / 10))), w, h, Math.max(2, Math.round(artSpan / 10)));
+  const range = Math.max(40, hi - lo);
+  const cell = Math.max(3, artSpan / 14);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const alpha = edge[i];
+      if (alpha <= 0.001) continue;
+      const l = L[i];
+      // Relative tone: 0 at the darkest features, 0.6 at typical skin, 1 at highlights.
+      const t = l < mid ? 0.6 * clamp((l - lo) / Math.max(8, mid - lo), 0, 1) : 0.6 + 0.4 * clamp((l - mid) / (hi - mid), 0, 1);
+      // Soft cel bands.
+      const bands = t * 5;
+      const band = (Math.floor(bands) + smooth(0.35, 0.65, bands - Math.floor(bands))) / 5;
+      const shaped = t + (band - t) * 0.6;
+      const level = shaped < 0.6 ? (lo + (shaped / 0.6) * (mid - lo)) : mid + ((shaped - 0.6) / 0.4) * (hi - mid);
+      const k = (gain * (level + 4)) / (l + 4);
+      const base = l * k;
+      const rgb = [0, 1, 2].map((c) => {
+        const v = soft[c][i] * k;
+        return (base + (v - base) * 1.35) * tint[c];
+      });
+      // Ink where a feature is darker than its surroundings.
+      const dip = (wide[i] - l) / range;
+      let ink = smooth(0.07, 0.17, dip) * 0.85;
+      ink = Math.max(ink, (1 - smooth(0.0, 0.1, t)) * 0.55);
+      // Halftone dots in the mid shadows.
+      const shade = 1 - smooth(0.15, 0.4, t);
+      if (shade > 0) {
+        const u = ((x + y) * 0.7071) / cell, v = ((x - y) * 0.7071) / cell;
+        const d = Math.hypot(u - Math.round(u), v - Math.round(v));
+        ink = Math.max(ink, (1 - smooth(shade * 0.4 - 0.08, shade * 0.4 + 0.08, d)) * 0.25 * shade);
+      }
+      const rim = 0.82 + 0.18 * smooth(0.5, 0.95, inner[i]);
+      const o = (y0 + y) * art.width + x0 + x;
+      const p = art.pixels[o];
+      let packed = 255 << 24;
+      for (let c = 0; c < 3; c++) {
+        const s = 16 - c * 8;
+        const v = clamp(rgb[c] * rim, 0, 255) * (1 - ink) + (c === 2 ? 22 : 16) * ink;
+        const under = (p >>> s) & 255;
+        packed |= Math.round(under + (v - under) * alpha) << s;
+      }
+      out[o] = packed >>> 0;
+    }
+  }
+  return out;
+}

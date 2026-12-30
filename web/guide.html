@@ -9,6 +9,8 @@
     <meta property="og:description" content="How to grade photos in Kapalens on the web: filters, colour, crop, local masks, batch editing, and Superhero cartoon." />
     <meta property="og:type" content="article" />
     <title>Kapalens user guide</title>
+    <link rel="canonical" href="https://kapalens.com/guide.html" />
+    <meta property="og:url" content="https://kapalens.com/guide.html" />
     <link rel="stylesheet" href="/pages.css" />
     <script type="application/ld+json">
       {
@@ -32,7 +34,7 @@
           { "@type": "Question", "name": "How do I grade only part of a photo?", "acceptedAnswer": { "@type": "Answer", "text": "Open Local, choose Oval, Rectangle, or Freehand, drag a shape on the photo, then apply a filter or tonal Adjust to that shape." } },
           { "@type": "Question", "name": "Can I edit several photos at once?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Choose up to 30 photos. Filters and most grades apply to the whole batch. On Adjust, This photo keeps later grade changes on the open picture until you switch back to Whole batch. HSL sliders change only the open photo. Local masks stay on the open photo." } },
           { "@type": "Question", "name": "How do I compare with the original?", "acceptedAnswer": { "@type": "Answer", "text": "Hold the photo. Kapalens shows the original until you lift your finger or pointer." } },
-          { "@type": "Question", "name": "Does Superhero cartoon need the network?", "acceptedAnswer": { "@type": "Answer", "text": "Kapalens may try free public cartoon models over HTTPS. If those models are busy or the browser blocks the call, Kapalens draws the look on this device." } },
+          { "@type": "Question", "name": "Does Superhero cartoon need the network?", "acceptedAnswer": { "@type": "Answer", "text": "Only Generate with AI needs the network. It sends a crop of the face and the picture on screen over HTTPS to a free public AI model. If that model is busy or the daily free allowance is used up, Kapalens keeps the version made on this device." } },
           { "@type": "Question", "name": "Where do saved pictures go?", "acceptedAnswer": { "@type": "Answer", "text": "Save downloads the full-resolution picture to your device. Share uses the browser share sheet when one is available." } },
           { "@type": "Question", "name": "Does Kapalens keep location in the saved picture?", "acceptedAnswer": { "@type": "Answer", "text": "No. Location is never written into exports." } }
         ]
@@ -66,7 +68,7 @@
     <ul>
       <li><strong>Choose photos</strong> opens the file picker. You can choose up to 30 photos.</li>
       <li><strong>Take a photo</strong> opens the camera when the browser allows it.</li>
-      <li><strong>Superhero cartoon</strong> turns one photo into a cinematic comic still. It does not open the editor.</li>
+      <li><strong>Superhero cartoon</strong> puts the face from one photo onto a comic-book hero. It does not open the editor.</li>
       <li><strong>Guide</strong> opens this page.</li>
       <li><strong>Privacy</strong> explains what stays on this device.</li>
     </ul>
@@ -117,7 +119,7 @@
     <p>Save downloads the full-resolution picture as <code>kapalens.jpg</code>. Share uses the browser share sheet when one is available. Preview and export use the same rendering pipeline. Location is never written into exports.</p>
 
     <h2 id="cartoon">Superhero cartoon</h2>
-    <p>Superhero cartoon uses one photo. Kapalens may send that photo over HTTPS to free public cartoon models. If those models are busy or the browser blocks the call, Kapalens draws ink, posterized colour, and a movie-poster grade on this device. The result is a preview with Save or Discard. It does not open the editor, and it leaves any draft already on Home as it is. Save writes the cartoon at the original pixel size.</p>
+    <p>Superhero cartoon uses one photo. Fit the frame over your face, then choose a hero and a pose. Kapalens draws the result on this device straight away, and you can drag, zoom, or tilt the face. <strong>Generate with AI</strong> is optional. It sends a crop of the face and the picture on screen over HTTPS to a free public AI model hosted on Hugging Face, which redraws the face in comic style. The free allowance covers only a few pictures a day. If the model is busy or the allowance is used up, the on-device version stays. Superhero cartoon does not open the editor and leaves any draft already on Home as it is. Save downloads the picture at the size of the artwork.</p>
 
     <h2 id="privacy">Privacy</h2>
     <p>Kapalens has no account, ads, or analytics. Photos you edit stay in this browser. Drafts stay until you remove them. Saved pictures download to your device. Read the <a href="/privacy.html">privacy policy</a>.</p>
@@ -133,7 +135,7 @@
       <dt>How do I compare with the original?</dt>
       <dd>Hold the photo. Kapalens shows the original until you lift your finger or pointer.</dd>
       <dt>Does Superhero cartoon need the network?</dt>
-      <dd>Kapalens may try free public cartoon models over HTTPS. If those models are busy or the browser blocks the call, Kapalens draws the look on this device.</dd>
+      <dd>Only Generate with AI needs the network. It sends a crop of the face and the picture on screen over HTTPS to a free public AI model. If that model is busy or the daily free allowance is used up, Kapalens keeps the version made on this device.</dd>
       <dt>Where do saved pictures go?</dt>
       <dd>Save downloads the full-resolution picture to your device. Share uses the browser share sheet when one is available.</dd>
       <dt>Does Kapalens keep location in the saved picture?</dt>

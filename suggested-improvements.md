@@ -44,3 +44,4 @@ _Audit date: 27 December 2026. These are findings, not approved work._
 26. **The web editor stores draft pixels in IndexedDB as number arrays.** Large photos will make drafts heavy. Blob storage would be safer.
 27. **iOS Simulator services on this Mac are out of date relative to Xcode 27.3.** The iOS app compiled for a generic simulator destination, but it was not launched.
 28. **The iOS app icon catalog has no 1024 px artwork yet.** The copper lens mark should be exported before any App Store listing.
+29. **Web Superhero cartoon is a prototype of a hero swap.** It puts the face onto an original comic hero and calls AI only on request. Android and iOS still use the earlier cartoon flow, and the shared README, `docs/privacy-policy.html`, and Play listing describe that flow. Before release it needs the remaining heroes, automatic face detection on the web, and a way to report AI results.

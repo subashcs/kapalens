@@ -55,6 +55,15 @@ Preview and export must use this same pipeline. Only previews and thumbnails may
 4. Show Save or Discard. Do not open the editor.
 5. Save at the original pixel size.
 
+### Web prototype
+
+The web app is trying a replacement. Android and iOS keep the flow above until it is approved.
+
+1. Choose one photo and fit a frame over the face.
+2. Choose an original hero and a pose. The face is drawn into the artwork on the device.
+3. Generate with AI is optional. After consent it sends the on-device result and a face crop to a free public model. On failure the on-device result stays.
+4. Save writes the result at the artwork's size.
+
 ## Privacy
 
 No accounts, ads, or analytics. Editing photos stay on the device. Location is never written into exports. Superhero cartoon is the only network feature.

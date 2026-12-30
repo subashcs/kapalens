@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { analyze } from "./analyzer.ts";
-import { cartoonize } from "./cartoon.ts";
+import { HEROES, composeHero, defaultFit, draggedFit, headCrop } from "./hero.ts";
+import { generateHero, HERO_MODELS } from "../heroClient.ts";
 import { emptyLook, FILTERS } from "./look.ts";
 import { coverage, drawnMask, emptyMask } from "./mask.ts";
 import { apply } from "./photoEngine.ts";
@@ -105,8 +106,59 @@ test("turning the photo swaps size and keeps pixels", () => {
   assert.equal(doc.framing.turns, 1);
 });
 
-test("cartoon changes the sample scene", () => {
-  const scene = sampleScene(48, 60);
-  const out = cartoonize(scene, 48, 60);
-  assert.notDeepEqual(out, scene);
+test("hero composite changes only the face opening", () => {
+  const art = { width: 192, height: 256, pixels: sampleScene(192, 256) };
+  const photo = { width: 200, height: 200, pixels: sampleScene(200, 200) };
+  for (const pose of HEROES[0].poses) {
+    const out = composeHero(art, photo, pose, defaultFit());
+    const at = (x: number, y: number) => Math.floor(y * 256) * 192 + Math.floor(x * 192);
+    assert.equal(out.length, art.pixels.length);
+    assert.notEqual(out[at(pose.face.x, pose.face.y + 0.02)], art.pixels[at(pose.face.x, pose.face.y + 0.02)]);
+    assert.equal(out[at(0.5, 0.8)], art.pixels[at(0.5, 0.8)]);
+    assert.equal(out[0], art.pixels[0]);
+  }
+});
+
+test("dragging the face right moves the photo crop left", () => {
+  const art = { width: 768, height: 1024, pixels: new Uint32Array(0) };
+  const photo = { width: 1000, height: 1000, pixels: new Uint32Array(0) };
+  const slot = HEROES[0].poses[0].face;
+  const fit = { x: 0.5, y: 0.5, span: 0.2, angle: 0 };
+  const moved = draggedFit(fit, slot, slot.span * 768, 0, art, photo);
+  assert.ok(Math.abs(moved.x - 0.3) < 1e-9);
+  const crop = headCrop({ ...fit, x: 0.02, y: 0.98 }, 1000, 600);
+  assert.ok(crop.left >= 0 && crop.top + crop.side <= 600);
+});
+
+test("hero generation stops on quota or a content block and falls through on other errors", async () => {
+  const real = globalThis.fetch;
+  const models = [HERO_MODELS[0], { ...HERO_MODELS[0], root: "https://second.test" }];
+  const run = async (error: string) => {
+    const seen = new Set<string>();
+    globalThis.fetch = (async (input: string) => {
+      const url = String(input);
+      seen.add(new URL(url).origin);
+      if (url.endsWith("/config")) return Response.json({ dependencies: [{ id: 1, api_name: "infer" }] });
+      if (url.endsWith("/upload")) return Response.json(["/a", "/b"]);
+      if (url.endsWith("/queue/join")) return Response.json({ event_id: "e" });
+      if (url.includes("/queue/data")) {
+        const done = url.startsWith("https://second.test")
+          ? { success: true, output: { data: [{ path: "/out.webp" }, 1] } }
+          : { success: false, output: { error } };
+        return new Response(`data: ${JSON.stringify({ msg: "process_completed", event_id: "e", ...done })}\n\n`);
+      }
+      return new Response(new Blob([new Uint8Array(64)], { type: "image/webp" }));
+    }) as typeof fetch;
+    const result = await generateHero(new Blob(["a"]), new Blob(["b"]), 768, 1024, new AbortController().signal, () => {}, models);
+    return { result, tried: seen.size };
+  };
+  try {
+    assert.deepEqual(await run("You have exceeded your ZeroGPU runs limit."), { result: { ok: false, reason: "quota" }, tried: 1 });
+    assert.deepEqual(await run("This request was blocked by our content filter."), { result: { ok: false, reason: "blocked" }, tried: 1 });
+    const other = await run("RuntimeError");
+    assert.equal(other.result.ok, true);
+    assert.equal(other.tried, 2);
+  } finally {
+    globalThis.fetch = real;
+  }
 });

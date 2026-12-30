@@ -60,6 +60,8 @@ npm install
 npm run dev
 ```
 
+The site is hosted on Vercel (project `kapalens`) at `https://kapalens.com`, with `www` redirecting to it. DNS stays at Spaceship. To publish changes, run `vercel deploy --prod` from `web/`.
+
 ### iOS
 
 Open `ios/Kapalens.xcodeproj` in Xcode, or:

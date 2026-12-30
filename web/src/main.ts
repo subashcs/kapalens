@@ -1,7 +1,6 @@
 import "./style.css";
 import { analyze } from "./engine/analyzer.ts";
-import { cartoonize } from "./engine/cartoon.ts";
-import { tryPublicCartoon } from "./cartoonClient.ts";
+import { bindHero, heroClick, heroInput, heroPage, openHero } from "./heroScreen.ts";
 import {
   ADJ, BANDS, BLENDS, CHANNELS, EFFECTS, FILTERS, emptyAdjust, emptyLook, type AdjId, type Look,
 } from "./engine/look.ts";
@@ -72,8 +71,6 @@ let curveChannel = 0;
 let adjustId: AdjId = "exposure";
 let localAdj: AdjId = "exposure";
 let localPane: "filter" | "adjust" | "feather" = "filter";
-let cartoonUrl: string | null = null;
-let cartoonPhoto: Photo | null = null;
 let busy: string | null = null;
 let toast: string | null = null;
 let abort: AbortController | null = null;
@@ -258,33 +255,22 @@ async function exportCurrent(share: boolean) {
 }
 
 async function runCartoon(file: File) {
-  busy = "Making cartoon…";
-  abort = new AbortController();
+  const job = new AbortController();
+  abort = job;
+  busy = "Opening photo…";
   render();
   try {
-    const photo = await decodeFile(file);
-    cartoonPhoto = photo;
-    const canvas = document.createElement("canvas");
-    paint(canvas, photo.pixels, photo.width, photo.height);
-    const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
-    let result: Photo | null = null;
-    if (jpeg) {
-      const remote = await tryPublicCartoon(jpeg, abort.signal, (label) => { busy = label.endsWith("…") ? label : `${label}…`; render(); });
-      if (remote) result = await decodeFile(remote);
-    }
-    if (!result) {
-      busy = "Drawing on this device…";
-      render();
-      const pixels = cartoonize(photo.pixels, photo.width, photo.height);
-      result = { id: crypto.randomUUID(), width: photo.width, height: photo.height, pixels };
-    }
-    cartoonPhoto = result;
-    const out = document.createElement("canvas");
-    paint(out, result.pixels, result.width, result.height);
-    cartoonUrl = out.toDataURL("image/jpeg", 0.95);
-    screen = "cartoon";
+    await openHero(file, {
+      decode: decodeFile,
+      paint,
+      render,
+      busy: (label, next) => { busy = label; abort = next ?? null; render(); },
+      ask: (title, body, confirm, then) => ask({ title, body, confirm, cancel: "Cancel", act: "hero" }, then),
+      close: () => { screen = "home"; render(); },
+    });
+    if (!job.signal.aborted) screen = "cartoon";
   } catch {
-    if (!abort?.signal.aborted) toastMsg("Could not make that cartoon.");
+    if (!job.signal.aborted) toastMsg("Could not make that cartoon.");
   }
   busy = null;
   abort = null;
@@ -465,20 +451,9 @@ function privacy() {
     <button class="btn quiet" data-act="back">Back</button>
     <h1>Privacy</h1>
     <p>Kapalens has no account, ads, or analytics. Photos you edit stay on this device. Location is never written into exports.</p>
-    <p>Superhero cartoon is the only network feature. If you start it, Kapalens may send that one photo over HTTPS to free public cartoon models. If those models are busy or the browser blocks the call, Kapalens draws the look on this device.</p>
+    <p>Superhero cartoon is the only network feature. Your photo stays in this browser unless you choose Generate with AI. Then Kapalens sends a crop of the face and the picture on screen over HTTPS to a free public AI model hosted on Hugging Face.</p>
     <p>Drafts stay in this browser until you remove them. Saved pictures download to your device.</p>
     <p><a href="/privacy.html">Read the public privacy policy</a></p>
-  </div>`;
-}
-
-function cartoonPage() {
-  return `<div class="cartoon-page">
-    <h1>Superhero cartoon</h1>
-    ${cartoonUrl ? `<img alt="Cartoon result" src="${cartoonUrl}">` : ""}
-    <div class="row">
-      <button class="btn" data-act="discardcartoon">Discard</button>
-      <button class="btn primary" data-act="savecartoon">Save</button>
-    </div>
   </div>`;
 }
 
@@ -812,10 +787,11 @@ function bindCurve() {
 function render() {
   if (screen === "home") app.innerHTML = home();
   else if (screen === "privacy") app.innerHTML = privacy();
-  else if (screen === "cartoon") app.innerHTML = cartoonPage();
+  else if (screen === "cartoon") app.innerHTML = heroPage();
   else app.innerHTML = editor();
   app.insertAdjacentHTML("beforeend", overlays());
   if (screen === "home") fillContact();
+  if (screen === "cartoon") bindHero();
   if (screen === "editor") {
     drawStage();
     bindStage();
@@ -840,6 +816,7 @@ app.addEventListener("click", async (e) => {
   if (raw.classList.contains("overlay") && raw.dataset.act === "closesettings") { settingsOpen = false; render(); return; }
   const t = raw.closest("button, input, [data-photo]") as HTMLElement | null;
   if (!t) return;
+  if (screen === "cartoon" && heroClick(t)) return;
   const act = t.dataset.act;
   if (t.dataset.photo) { index = Number(t.dataset.photo); render(); return; }
   if (t.dataset.tool) { tool = t.dataset.tool as Tool; render(); return; }
@@ -885,19 +862,11 @@ app.addEventListener("click", async (e) => {
     return;
   }
   if (act === "cartoon") {
-    ask({
-      title: "Superhero cartoon",
-      body: "Kapalens may send this one photo over HTTPS to free public cartoon models. If those models are busy, Kapalens draws the look on this device. Colour grading never leaves the device.",
-      confirm: "Choose one photo",
-      cancel: "Cancel",
-      act: "cartoon",
-    }, () => {
-      const input = document.createElement("input");
-      input.type = "file"; input.accept = "image/*"; input.hidden = true;
-      input.onchange = () => { input.remove(); if (input.files?.[0]) void runCartoon(input.files[0]); };
-      document.body.append(input);
-      input.click();
-    });
+    const input = document.createElement("input");
+    input.type = "file"; input.accept = "image/*"; input.hidden = true;
+    input.onchange = () => { input.remove(); if (input.files?.[0]) void runCartoon(input.files[0]); };
+    document.body.append(input);
+    input.click();
     return;
   }
   if (act === "privacy") { privacyFrom = settingsOpen ? "editor" : screen; settingsOpen = false; screen = "privacy"; render(); return; }
@@ -970,16 +939,6 @@ app.addEventListener("click", async (e) => {
     return;
   }
   if (act === "clearover") { checkpoint(); current().overlay = null; render(); return; }
-  if (act === "savecartoon" && cartoonPhoto) {
-    const canvas = document.createElement("canvas");
-    paint(canvas, cartoonPhoto.pixels, cartoonPhoto.width, cartoonPhoto.height);
-    const a = document.createElement("a");
-    a.href = canvas.toDataURL("image/jpeg", 0.95);
-    a.download = "kapalens-cartoon.jpg";
-    a.click();
-    return;
-  }
-  if (act === "discardcartoon") { cartoonPhoto = null; cartoonUrl = null; screen = "home"; render(); return; }
   if (act === "cancel") { abort?.abort(); busy = null; render(); }
 });
 
@@ -1003,6 +962,7 @@ app.addEventListener("input", async (e) => {
     render();
     return;
   }
+  if (heroInput(input)) return;
   if (input.dataset.draft === "text" && textDraft) { textDraft.value = input.value; return; }
   const key = input.dataset.slide;
   if (!key) return;
