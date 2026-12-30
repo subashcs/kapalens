@@ -34,3 +34,11 @@ nav.toc { background: var(--tray); padding: 0.9rem 1rem; margin: 1.2rem 0 0; }
 nav.toc ol { margin: 0.4rem 0 0; padding-left: 1.2rem; }
 dt { color: var(--chalk); margin-top: 1rem; }
 dd { margin: 0.3rem 0 0; color: var(--dim); }
+li + li { margin-top: 0.35rem; }
+h2, h3 { scroll-margin-top: 1rem; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+caption { text-align: left; color: var(--chalk); font-weight: 600; margin-bottom: 0.5rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.55rem 0.6rem 0.55rem 0; border-top: 1px solid var(--edge); }
+th { width: 34%; color: var(--chalk); font-weight: 500; }
+td { color: var(--dim); padding-right: 0; }
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--edge); }

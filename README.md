@@ -1,6 +1,6 @@
 # Kapalens
 
-Filters, colour and effects for professional photographers.
+Filters, colour and AI effects for professional photographers and passerby.
 
 A lightweight, offline-first photo editor for intelligent colour grading, built for professional photographers.
 

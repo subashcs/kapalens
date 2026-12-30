@@ -291,7 +291,7 @@ function home() {
     <header class="home-header">
       <div class="mark">${mark}<h1 class="wordmark">Kapalens</h1></div>
       <div class="safelight-rule" aria-hidden="true"></div>
-      <p class="lede">Filters, colour and effects for professional photographers.</p>
+      <p class="lede">Filters, colour and AI effects for professional photographers and passerby.</p>
     </header>
     ${sheet}
     <div class="actions">
@@ -1011,5 +1011,7 @@ window.addEventListener("keydown", (e) => {
 });
 window.addEventListener("resize", () => { if (screen === "editor") drawStage(); });
 
+// The editor has loaded, so drop the static summary while a large draft restores.
+app.replaceChildren();
 await restoreDraft();
 render();

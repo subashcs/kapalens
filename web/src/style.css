@@ -502,6 +502,45 @@ img, canvas { max-width: 100%; }
 .page h1 { font-family: Palatino, serif; font-weight: 500; }
 .page p, .page li { color: var(--dim); }
 .page a { color: var(--safelight); }
+/* Static summary in index.html. The editor replaces it on load; show it only if loading stalls. */
+.intro {
+  height: 100%;
+  overflow: auto;
+  padding: 32px max(20px, calc((100% - 1040px) / 2)) 40px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.intro h1, .intro h2, .intro h3 { font-family: "Iowan Old Style", Palatino, "Palatino Linotype", serif; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; }
+.intro h1 { font-size: clamp(28px, 4vw, 40px); margin: 24px 0 12px; text-wrap: balance; }
+.intro h2 { font-size: 26px; margin: 0 0 20px; }
+.intro h3 { font-size: 20px; margin: 0 0 6px; }
+.intro p { margin: 0 0 12px; color: var(--dim); }
+.intro .intro-tagline { color: var(--chalk); }
+.intro a:not(.btn) { color: var(--safelight); text-underline-offset: 3px; }
+.intro-hero { display: grid; gap: 32px; align-items: center; }
+.intro-note { border-left: 3px solid var(--safelight); background: var(--tray); padding: 10px 14px; }
+.intro-slow { display: none; }
+.intro-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.intro-actions .btn { flex: 1 1 auto; text-decoration: none; text-align: center; }
+.intro-sheet { width: 100%; height: auto; display: block; background: var(--tray); }
+.intro-features { margin-top: 56px; }
+.intro-features ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.intro-features li { background: var(--tray); padding: 18px; }
+.intro-features h3 a:not(.btn) { color: var(--chalk); text-decoration: none; }
+.intro-features h3 a:not(.btn):hover { color: var(--safelight); }
+.intro-features li p { margin: 0; font-size: 15px; }
+.intro-foot { margin-top: 32px; text-align: center; }
+.intro-foot a:not(.btn) { color: var(--dim); }
+@media (min-width: 820px) {
+  .intro { padding-top: 56px; }
+  .intro-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+  .intro-sheet { order: -1; }
+}
+@media (scripting: enabled) {
+  .intro { animation: intro-wait 6s step-end; }
+  .intro-slow { display: block; }
+  @keyframes intro-wait { from { visibility: hidden; } }
+}
 .hero-page {
   height: 100%;
   display: grid;

@@ -7,7 +7,7 @@ Owner approval is required before any of this copy or these assets are uploaded.
 | Field | Draft |
 |---|---|
 | Title | Kapalens |
-| Short description | Filters, colour and effects for professional photographers. |
+| Short description | Filters, colour and AI effects for professional photographers and passerby. |
 | Category | Photography |
 | Tags | photo editor, colour grading, filters |
 | Contact | Owner fills the Play Console email and website |
@@ -15,7 +15,7 @@ Owner approval is required before any of this copy or these assets are uploaded.
 
 ### Full description
 
-Filters, colour and effects for professional photographers.
+Filters, colour and AI effects for professional photographers and passerby.
 
 Kapalens is a photo editor for colour grading, film-inspired filters, crop, and tonal control.
 

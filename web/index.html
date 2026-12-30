@@ -4,34 +4,118 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#242628" />
-    <meta name="description" content="Filters, colour and effects for professional photographers. Grade photos in the browser. Editing stays on this device." />
-    <meta property="og:title" content="Kapalens — Filters, colour and effects for professional photographers" />
-    <meta property="og:description" content="Filters, colour and effects for professional photographers. Grade photos in the browser. Editing stays on this device." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="description" content="Free online photo editor with 31 film and colour filters, HSL, curves, and batch editing. No sign-up or watermark. Photos you edit stay in your browser." />
+    <meta property="og:title" content="Kapalens — Filters, colour and AI effects for professional photographers and passerby" />
+    <meta property="og:description" content="Free online photo editor with 31 film and colour filters, HSL, curves, and batch editing. No sign-up or watermark. Photos you edit stay in your browser." />
     <meta property="og:type" content="website" />
-    <title>Kapalens — Filters, colour and effects for professional photographers</title>
+    <title>Kapalens — Filters, colour and AI effects for professional photographers and passerby</title>
     <link rel="canonical" href="https://kapalens.com/" />
     <meta property="og:url" content="https://kapalens.com/" />
+    <meta property="og:site_name" content="Kapalens" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://kapalens.com/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Kapalens logo beside four versions of a sailboat scene graded with different filters" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/style.css" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "Kapalens",
-        "url": "https://kapalens.com/",
-        "applicationCategory": "PhotographyApplication",
-        "operatingSystem": "Web",
-        "description": "Filters, colour and effects for professional photographers. Colour grading stays in the browser.",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://kapalens.com/#organization",
+            "name": "Kapalens",
+            "url": "https://kapalens.com/",
+            "logo": { "@type": "ImageObject", "url": "https://kapalens.com/icon-512.png", "width": 512, "height": 512 }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://kapalens.com/#website",
+            "name": "Kapalens",
+            "url": "https://kapalens.com/",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://kapalens.com/#organization" }
+          },
+          {
+            "@type": ["WebApplication", "SoftwareApplication"],
+            "@id": "https://kapalens.com/#app",
+            "name": "Kapalens",
+            "url": "https://kapalens.com/",
+            "applicationCategory": "MultimediaApplication",
+            "applicationSubCategory": "Photo editor",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires a modern web browser with JavaScript enabled",
+            "inLanguage": "en",
+            "slogan": "Filters, colour and AI effects for professional photographers and passerby",
+            "description": "Kapalens is a free photo editor for colour grading in the browser. It has 31 filters, HSL, tone curves, local masks, and batch editing for up to 30 photos. Photos opened in the editor are processed on the user's device.",
+            "image": "https://kapalens.com/og-image.jpg",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "publisher": { "@id": "https://kapalens.com/#organization" },
+            "softwareHelp": { "@id": "https://kapalens.com/guide.html#article" },
+            "featureList": [
+              "31 everyday, film, moody, retro, and monochrome filters with adjustable strength",
+              "Batch editing for up to 30 photos",
+              "11 adjustments, including exposure, highlights, shadows, grain, and vignette",
+              "Automatic grading and filter recommendations computed in the browser",
+              "8-band HSL colour controls",
+              "RGB and per-channel tone curves",
+              "Up to 8 oval, rectangle, or freehand local masks per photo",
+              "Crop, rotate, and flip",
+              "Glitch, RGB shift, VHS, and light leak effects",
+              "Text overlays and double exposure",
+              "Optional RGB histogram and clipping warnings",
+              "Full-resolution JPEG export without a watermark or location data",
+              "Superhero cartoon with optional AI generation"
+            ]
+          }
+        ]
       }
     </script>
   </head>
   <body>
-    <div id="app"></div>
-    <noscript>
-      <h1>Kapalens</h1>
-      <p>Filters, colour and effects for professional photographers. The web editor grades photos in this browser. Colour grading stays on this device. There is no account, ads, or analytics.</p>
-      <p><a href="/guide.html">User guide</a> · <a href="/privacy.html">Privacy</a></p>
-    </noscript>
+    <div id="app">
+      <main class="intro">
+        <div class="intro-hero">
+          <div class="intro-copy">
+            <div class="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="18" fill="none" stroke="#E09A4F" stroke-width="4"/><path d="M14 42 C24 42, 26 22, 50 22" fill="none" stroke="#F1F2F2" stroke-width="3"/></svg><span class="wordmark">Kapalens</span></div>
+            <div class="safelight-rule" aria-hidden="true"></div>
+            <h1>Free photo editor and colour grading in your browser</h1>
+            <p class="intro-tagline">Filters, colour and AI effects for professional photographers and passerby.</p>
+            <p>Kapalens is a free online photo editor for colour grading. It runs at kapalens.com in a web browser, with no account, sign-up, ads, or subscription. Photos you open in the editor are processed on your own device and are never uploaded.</p>
+            <p class="intro-note intro-slow">The editor is taking longer than usual to open. <a href="/">Try again</a></p>
+            <noscript><p class="intro-note">Turn on JavaScript to use the Kapalens editor. You can still read the guide.</p></noscript>
+            <div class="intro-actions">
+              <a class="btn primary" href="/guide.html">Read the Kapalens user guide</a>
+              <a class="btn" href="/guide.html#questions">Common questions</a>
+            </div>
+          </div>
+          <img class="intro-sheet" src="/contact-sheet.webp" width="750" height="699" loading="lazy" decoding="async" alt="Twelve versions of a sailboat scene, each graded with a different Kapalens filter" />
+        </div>
+        <section class="intro-features">
+          <h2>What you can do in Kapalens</h2>
+          <ul>
+            <li><h3><a href="/guide.html#filters">31 filters</a></h3><p>Everyday, film, moody, retro, and monochrome looks, each with its own strength.</p></li>
+            <li><h3><a href="/guide.html#batch">Batch editing</a></h3><p>Edit up to 30 photos together so a whole set shares one look.</p></li>
+            <li><h3><a href="/guide.html#adjust">11 adjustments</a></h3><p>Exposure, contrast, highlights, shadows, warmth, tint, saturation, fade, sharpness, grain, and vignette.</p></li>
+            <li><h3><a href="/guide.html#hsl">HSL and curves</a></h3><p>Fine-tune colour with 8-band HSL and <a href="/guide.html#curves">RGB tone curves</a>.</p></li>
+            <li><h3><a href="/guide.html#local">Local masks</a></h3><p>Grade one area of a photo with oval, rectangle, or freehand masks.</p></li>
+            <li><h3><a href="/guide.html#tools">Crop and create</a></h3><p>Crop, rotate, add text, blend a double exposure, and add glitch, VHS, or light leak effects.</p></li>
+            <li><h3><a href="/guide.html#save">Clean exports</a></h3><p>Save a full-resolution JPEG with no watermark and no location data.</p></li>
+            <li><h3><a href="/guide.html#cartoon">Superhero cartoon</a></h3><p>Put your face on a comic-book hero. The optional Generate with AI step is the only feature that sends images off your device.</p></li>
+          </ul>
+        </section>
+        <footer class="intro-foot"><a href="/privacy.html">Privacy policy</a></footer>
+      </main>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

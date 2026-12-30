@@ -2,7 +2,7 @@
 
 _Last updated: 27 December 2026. Product overview is in [README.md](../README.md); the shared spec is in [PRODUCT.md](PRODUCT.md); engineering rules are in [AGENTS.md](../AGENTS.md)._
 
-**Kapalens** — Filters, colour and effects for professional photographers. It is a lightweight, offline-first photo editor for intelligent colour grading. The same product spec is implemented on Android, web, and iOS.
+**Kapalens** — Filters, colour and AI effects for professional photographers and passerby. It is a lightweight, offline-first photo editor for intelligent colour grading. The same product spec is implemented on Android, web, and iOS.
 
 **Where it stands:** Android remains the reference editor and Play release candidate. The Android project now lives in `android/`. Web and iOS apps follow [PRODUCT.md](PRODUCT.md). Signing, a live privacy URL, owner approval, device verification, and publishing remain.
 
@@ -53,7 +53,7 @@ Paths are under `android/app/src/main/java/com/kapalens/app/`, except Identity.
 |---|---|---|
 | Engine | TypeScript port of filters, grading, masks, analyzer, histogram, cartoon | `web/src/engine/` |
 | UI | Home contact sheet, editor tools, privacy, settings, cartoon Save/Discard, Guide link | `web/src/main.ts` |
-| Guide and GEO | Crawlable user guide, public privacy page, robots, sitemap | `web/guide.html`, `web/privacy.html`, `web/public/` |
+| Guide and GEO | Static homepage summary, crawlable user guide with facts and FAQ, public privacy page, structured data, icons, social image, robots, sitemap | `web/index.html`, `web/guide.html`, `web/privacy.html`, `web/public/` |
 | Storage | IndexedDB drafts and local settings | `web/src/store.ts` |
 
 ### iOS

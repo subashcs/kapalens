@@ -80,7 +80,7 @@ struct HomeView: View {
                     .foregroundStyle(Palette.chalk)
             }
             Rectangle().fill(Palette.safelight).frame(width: 36, height: 3)
-            Text("Filters, colour and effects for your photos.")
+            Text("Filters, colour and AI effects for professional photographers and passerby.")
                 .font(.body)
                 .foregroundStyle(Palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
