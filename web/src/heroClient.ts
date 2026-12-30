@@ -10,7 +10,7 @@ export type HeroModel = {
 
 export type HeroResult =
   | { ok: true; image: Blob }
-  | { ok: false; reason: "quota" | "blocked" | "unavailable" };
+  | { ok: false; reason: "quota" | "blocked" | "unavailable"; retryMs?: number };
 
 // Starting from the composite keeps the likeness; given the untouched artwork, the model tends to keep the drawn face.
 export const HERO_PROMPT =
@@ -32,6 +32,16 @@ export function classify(message: string): "quota" | "blocked" | "unavailable" {
   if (/blocked by our content filter/i.test(message)) return "blocked";
   if (/quota|runs limit/i.test(message)) return "quota";
   return "unavailable";
+}
+
+const HOUR = 3_600_000;
+
+/** Reads "Try again in 5:12:30" from a quota error. Without one, wait an hour before offering AI again. */
+export function retryAfter(message: string): number {
+  const m = message.match(/try again in (\d+):(\d{2}):(\d{2})/i);
+  if (!m) return HOUR;
+  const ms = ((+m[1] * 60 + +m[2]) * 60 + +m[3]) * 1000;
+  return Math.min(24 * HOUR, Math.max(60_000, ms));
 }
 
 /** Finds the first image file in a Gradio result. */
@@ -130,7 +140,9 @@ export async function generateHero(
     try {
       return { ok: true, image: await tryModel(model, art, photo, width, height, attempt.signal) };
     } catch (e) {
-      const reason = classify(e instanceof ModelError ? e.message : "");
+      const message = e instanceof ModelError ? e.message : "";
+      const reason = classify(message);
+      if (reason === "quota") return { ok: false, reason, retryMs: retryAfter(message) };
       if (reason !== "unavailable") return { ok: false, reason };
     } finally {
       clearTimeout(timer);

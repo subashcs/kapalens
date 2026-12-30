@@ -54,3 +54,20 @@ export function loadSettings(): Settings {
 export function saveSettings(settings: Settings) {
   localStorage.setItem(KEY, JSON.stringify(settings));
 }
+
+const AI_KEY = "kapalens-ai-paused-until";
+
+/** Time until which AI generation stays paused after the free allowance ran out. */
+export function aiPausedUntil(now = Date.now()): number {
+  try {
+    const until = Number(localStorage.getItem(AI_KEY));
+    return until > now && until <= now + 24 * 3_600_000 ? until : 0;
+  } catch { return 0; }
+}
+
+export function pauseAi(until: number) {
+  try {
+    if (until) localStorage.setItem(AI_KEY, String(until));
+    else localStorage.removeItem(AI_KEY);
+  } catch { /* storage is off; the pause lasts for this visit only */ }
+}

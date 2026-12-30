@@ -529,7 +529,10 @@ img, canvas { max-width: 100%; }
 .hero-panel .hint, .hero-panel .slider { margin: 0; }
 .hero-panel .slider { grid-template-columns: 92px 1fr; min-height: 36px; }
 .hero-panel .btn { min-height: 46px; }
-.hero-note { color: var(--chalk); }
+.hero-note { border-left: 3px solid var(--safelight); background: var(--bench); padding: 10px 12px; font-size: 14px; }
+.hero-note p { margin: 0; color: var(--dim); }
+.hero-note strong { color: var(--chalk); }
+.hero-panel .hero-note .btn { min-height: 36px; padding: 0; color: var(--safelight); }
 .hero-panel { grid-auto-rows: max-content; }
 .hero-picks { display: flex; gap: 12px; overflow-x: auto; }
 .hero-picks .thumbs { flex: 0 0 auto; overflow: visible; }

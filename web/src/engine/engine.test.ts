@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { analyze } from "./analyzer.ts";
 import { HEROES, composeHero, defaultFit, draggedFit, headCrop } from "./hero.ts";
-import { generateHero, HERO_MODELS } from "../heroClient.ts";
+import { generateHero, HERO_MODELS, retryAfter } from "../heroClient.ts";
 import { emptyLook, FILTERS } from "./look.ts";
 import { coverage, drawnMask, emptyMask } from "./mask.ts";
 import { apply } from "./photoEngine.ts";
@@ -153,7 +153,8 @@ test("hero generation stops on quota or a content block and falls through on oth
     return { result, tried: seen.size };
   };
   try {
-    assert.deepEqual(await run("You have exceeded your ZeroGPU runs limit."), { result: { ok: false, reason: "quota" }, tried: 1 });
+    assert.deepEqual(await run("You have exceeded your ZeroGPU runs limit."), { result: { ok: false, reason: "quota", retryMs: 3_600_000 }, tried: 1 });
+    assert.equal(retryAfter("You have exceeded your free GPU quota. Try again in 2:30:00."), 9_000_000);
     assert.deepEqual(await run("This request was blocked by our content filter."), { result: { ok: false, reason: "blocked" }, tried: 1 });
     const other = await run("RuntimeError");
     assert.equal(other.result.ok, true);

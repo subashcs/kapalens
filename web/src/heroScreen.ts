@@ -2,6 +2,7 @@ import type { Photo } from "./engine/doc.ts";
 import { HEROES, SPAN_MAX, SPAN_MIN, clampFit, composeHero, defaultFit, draggedFit, headCrop, type FaceFit, type Hero, type Pixels, type Pose } from "./engine/hero.ts";
 import { packRgba } from "./engine/photoEngine.ts";
 import { generateHero } from "./heroClient.ts";
+import { aiPausedUntil, pauseAi } from "./store.ts";
 
 type Host = {
   decode: (file: Blob) => Promise<Photo>;
@@ -23,14 +24,16 @@ type Session = {
   note: string;
   /** AI results by pose, kept so switching back costs nothing. */
   ai: Map<string, Photo>;
+  failed: "" | keyof typeof NOTES;
   showAi: boolean;
 };
 
 const NOTES = {
-  quota: "You've used today's free AI allowance. It resets within 24 hours. This is the version made on your device.",
-  blocked: "The AI model's content filter declined this photo. This is the version made on your device.",
-  unavailable: "The free AI model is busy right now. This is the version made on your device.",
+  blocked: "The AI model declined this photo. Your picture is still here to save, or you can try another photo.",
+  unavailable: "AI isn't available right now. Your picture is still here to save.",
+  offline: "You're offline, so AI can't run. Your picture is still here to save.",
 };
+let pausedUntil = 0;
 
 const art = new Map<string, Photo>();
 let session: Session | null = null;
@@ -94,7 +97,8 @@ export async function openHero(file: Blob, h: Host) {
   const photo = { id: full.id, width: c.width, height: c.height, pixels: packRgba(data.data, c.width, c.height) };
   const found = await findFace(c);
   const fit = found ?? defaultFit();
-  session = { photo, hero: HEROES[0], pose: HEROES[0].poses[0], fit, start: fit, fitting: !found, consented: false, note: "", ai: new Map(), showAi: false };
+  session = { photo, hero: HEROES[0], pose: HEROES[0].poses[0], fit, start: fit, fitting: !found, consented: false, note: "", ai: new Map(), failed: "", showAi: false };
+  pausedUntil = Math.max(pausedUntil, aiPausedUntil());
 }
 
 // Zoom slider is logarithmic so small faces get fine control.
@@ -110,6 +114,7 @@ export function heroPage() {
   const s = session;
   if (!s) return "";
   const hasAi = s.ai.has(key(s));
+  const paused = pausedUntil > Date.now();
   const panel = s.fitting
     ? `<h2>Fit your face</h2>
       <p class="hint">Tap your face or drag the frame. Put your eyes on the line and your chin near the bottom.</p>
@@ -119,12 +124,13 @@ export function heroPage() {
         ${HEROES.length > 1 ? `<div class="thumbs" role="group" aria-label="Hero">${HEROES.map((h) => `<button class="thumb ${h === s.hero ? "on" : ""}" data-hero-pick="${h.id}" aria-pressed="${h === s.hero}"><img alt="" src="${h.poses[0].art}">${h.name}</button>`).join("")}</div>` : ""}
         <div class="thumbs" role="group" aria-label="Pose">${s.hero.poses.map((p) => `<button class="thumb ${p === s.pose ? "on" : ""}" data-hero-pose="${p.id}" aria-pressed="${p === s.pose}"><img alt="" src="${p.art}">${p.label}</button>`).join("")}</div>
       </div>
-      ${s.note ? `<p class="hint hero-note" role="status">${s.note}</p>` : ""}
       ${hasAi ? `<div class="row"><button class="chip ${s.showAi ? "on" : ""}" data-hero="ai" aria-pressed="${s.showAi}">AI version</button><button class="chip ${s.showAi ? "" : "on"}" data-hero="local" aria-pressed="${!s.showAi}">On-device version</button></div>` : ""}
       ${aiOf(s) ? "" : controls(s, false)}
+      ${paused ? `<div class="hero-note" role="status"><p><strong>AI is resting for now.</strong> Today's free AI pictures on your network are used up. It comes back within 24 hours, and you can still save this picture.</p><button class="btn quiet" data-hero="generate">Check again</button></div>`
+        : s.note ? `<div class="hero-note" role="status"><p>${s.note}</p></div>` : ""}
       <div class="row hero-actions">
-        ${aiOf(s) ? "" : `<button class="btn" data-hero="fit">Fit face</button>`}
-        <button class="btn cartoon grow" data-hero="generate">${hasAi ? "Generate again" : "Generate with AI"}</button>
+        ${aiOf(s) ? "" : `<button class="btn ${paused || s.failed === "blocked" ? "grow" : ""}" data-hero="fit">Fit face</button>`}
+        ${paused || s.failed === "blocked" ? "" : `<button class="btn cartoon grow" data-hero="generate">${s.failed ? "Try AI again" : hasAi ? "Generate again" : "Generate with AI"}</button>`}
       </div>`;
   return `<div class="hero-page">
     <div class="topbar">
@@ -224,9 +230,12 @@ export function heroInput(input: HTMLInputElement) {
 }
 
 async function generate(s: Session) {
-  const abort = new AbortController();
+  const fail = (why: keyof typeof NOTES) => { s.failed = why; s.note = NOTES[why]; s.showAi = false; };
   s.consented = true;
   s.note = "";
+  s.failed = "";
+  if (!navigator.onLine) { fail("offline"); host.render(); return; }
+  const abort = new AbortController();
   host.busy("Generating with AI. This can take up to a minute…", abort);
   try {
     const a = artOf(s);
@@ -239,12 +248,15 @@ async function generate(s: Session) {
       if (abort.signal.aborted || session !== s) return;
       s.ai.set(key(s), image);
       s.showAi = true;
-    } else {
-      s.note = NOTES[result.reason];
+      pausedUntil = 0;
+      pauseAi(0);
+    } else if (result.reason === "quota") {
+      pausedUntil = Date.now() + (result.retryMs ?? 3_600_000);
+      pauseAi(pausedUntil);
       s.showAi = false;
-    }
+    } else fail(result.reason);
   } catch {
-    if (!abort.signal.aborted) { s.note = NOTES.unavailable; s.showAi = false; }
+    if (!abort.signal.aborted) fail(navigator.onLine ? "unavailable" : "offline");
   } finally {
     host.busy(null);
   }
@@ -258,14 +270,16 @@ export function heroClick(t: HTMLElement) {
   if (heroPick) {
     s.hero = HEROES.find((h) => h.id === heroPick) ?? s.hero;
     s.pose = s.hero.poses.find((p) => p.id === s.pose.id) ?? s.hero.poses[0];
-    s.note = ""; s.showAi = true;
+    s.showAi = true;
+    if (s.failed !== "blocked") { s.note = ""; s.failed = ""; }
   }
-  if (heroPose) { s.pose = s.hero.poses.find((p) => p.id === heroPose) ?? s.pose; s.note = ""; s.showAi = true; }
+  if (heroPose) { s.pose = s.hero.poses.find((p) => p.id === heroPose) ?? s.pose; s.showAi = true;
+    if (s.failed !== "blocked") { s.note = ""; s.failed = ""; } }
   switch (act) {
     case "fit": s.fitting = true; break;
     case "fitted": s.fitting = false; break;
     case "reset": s.fit = s.start; break;
-    case "ai": s.showAi = true; s.note = ""; break;
+    case "ai": s.showAi = true; break;
     case "local": s.showAi = false; break;
     case "generate":
       if (s.consented) void generate(s);
