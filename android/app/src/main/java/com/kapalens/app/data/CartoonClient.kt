@@ -1,7 +1,6 @@
 package com.kapalens.app.data
 
 import android.util.Base64
-import com.kapalens.app.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -10,10 +9,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
-/**
- * Tries free public cartoon models, then gives up so the caller can draw the look on the phone.
- * Hugging Face calls send the token from `.env` when one is present.
- */
+/** Tries free public cartoon models, then gives up so the caller can draw the look on the phone. */
 class CartoonClient {
 
     fun cartoonize(jpeg: ByteArray, cancelled: () -> Boolean, progress: (String) -> Unit): ByteArray? {
@@ -204,7 +200,6 @@ private class GradioSpace(
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "Kapalens/1.0")
             setRequestProperty("Accept", "text/event-stream")
-            authorize()
         }
         return try {
             if (connection.responseCode !in 200..299) return null
@@ -237,7 +232,6 @@ private class GradioSpace(
             instanceFollowRedirects = true
             doInput = true
             setRequestProperty("User-Agent", "Kapalens/1.0")
-            authorize()
             if (body != null) {
                 doOutput = true
                 setRequestProperty("Content-Type", contentType)
@@ -254,11 +248,6 @@ private class GradioSpace(
         } finally {
             connection.disconnect()
         }
-    }
-
-    private fun HttpURLConnection.authorize() {
-        val token = BuildConfig.HF_TOKEN
-        if (token.isNotEmpty()) setRequestProperty("Authorization", "Bearer $token")
     }
 }
 
@@ -290,8 +279,6 @@ private class PredictSpace(private val root: String) {
             doOutput = true
             setRequestProperty("User-Agent", "Kapalens/1.0")
             setRequestProperty("Content-Type", "application/json")
-            val token = BuildConfig.HF_TOKEN
-            if (token.isNotEmpty()) setRequestProperty("Authorization", "Bearer $token")
         }
         return try {
             connection.outputStream.use { it.write(json.toByteArray()) }

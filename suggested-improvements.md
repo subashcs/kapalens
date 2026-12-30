@@ -15,7 +15,7 @@ _Audit date: 27 December 2026. These are findings, not approved work._
 
 7. **`kapalens.com` is not a working public site.** `https://kapalens.com` returned HTTP 500 during release prep. Play does not require that domain, but the privacy policy still needs some public HTTPS URL.
 8. **Release signing is unfinished.** `bundleRelease` builds an unsigned bundle until the owner creates a keystore and `android/keystore.properties`.
-9. **Release builds omit the Hugging Face token.** Debug can read `android/.env`. Production cartoon tries may fail more often and fall back to the on-device look. Shipping the token inside the APK would leak it.
+9. **No build uses a Hugging Face token.** Every app calls the public models anonymously, so each user gets only a small daily allowance before the on-device fallback takes over.
 10. **Device verification is incomplete.** STATUS still lists V1, V2, Q1–Q4, and remaining bulk-export checks, including 108 MP, HEIC, and a 30-photo save.
 11. **Exposure lag** during rapid slider drags is still noted in STATUS.
 12. **No CI.** Pull requests are not blocked by tests or lint.
