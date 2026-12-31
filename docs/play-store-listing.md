@@ -74,9 +74,18 @@ Draft files live in `docs/store/`:
 
 - `icon-512.png` — 512×512 Play icon
 - `feature-1024x500.png` — feature graphic
-- Phone screenshots, once captured from a device or emulator
+- Phone screenshots in `docs/store/screenshots/` (`03`–`06`, 1080×1920)
+- Foldable screenshots in `docs/store/screenshots/` (`07`–`09`)
 
-Play needs at least two phone screenshots. Use owned photography. Owner approves every asset before upload. Draft screenshots were not taken from the current emulator draft, because that photo is already on the device.
+Play needs at least two phone screenshots. Foldable listing needs 3–8 shots covering **1:1**, **4:3**, and **10:16** (JPEG/PNG, ≤8 MB, each side 960–3840 px). Capture with Android CLI profiles `foldable_1_1` and `foldable_4_3` (emulator ≥37.3.10). Use owned photography. Owner approves every asset before upload.
+
+| File | Ratio | Size | Capture |
+|---|---|---|---|
+| `07-foldable-1-1-home.jpg` | 1:1 | 2106×2106 | `foldable_1_1` unfolded |
+| `08-foldable-4-3-home.jpg` | 4:3 | 2688×2016 | `foldable_4_3` unfolded |
+| `09-foldable-10-16-home.jpg` | 10:16 | 1260×2016 | `foldable_4_3` folded |
+
+Upload under Grow → Store presence → Main store listing → Foldable Screenshots.
 
 ## Release build
 
