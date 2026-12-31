@@ -75,11 +75,20 @@ test("guide page is crawlable photographer help", () => {
 test("public privacy page matches web privacy facts", () => {
   const html = read("privacy.html");
   assert.match(html, /<title>Kapalens privacy policy<\/title>/);
-  assert.match(html, /no account, ads, or analytics/i);
+  assert.match(html, /no account or ads/i);
+  assert.match(html, /Google Tag Manager/i);
   assert.match(html, /stay in this browser/i);
   assert.match(html, /Location is never written into exports/);
-  assert.match(html, /Superhero cartoon is the only network feature/);
+  assert.match(html, /only feature that may send a photo/i);
   assert.match(html, /href="\/"/);
+});
+
+test("every public page loads Google Tag Manager", () => {
+  for (const file of ["index.html", "guide.html", "privacy.html"]) {
+    const html = read(file);
+    assert.match(html, /window\.dataLayer = window\.dataLayer \|\| \[\]/);
+    assert.match(html, /googletagmanager\.com\/gtm\.js\?id=GTM-WCM54B6X/);
+  }
 });
 
 test("editor shell exposes GEO tags and a static summary", () => {

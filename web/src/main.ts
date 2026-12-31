@@ -453,8 +453,9 @@ function privacy() {
   return `<div class="page">
     <button class="btn quiet" data-act="back">Back</button>
     <h1>Privacy</h1>
-    <p>Kapalens has no account, ads, or analytics. Photos you edit stay on this device. Location is never written into exports.</p>
-    <p>Superhero cartoon is the only network feature. Your photo stays in this browser unless you choose Generate with AI. Then Kapalens sends a crop of the face and the picture on screen over HTTPS to a free public AI model hosted on Hugging Face.</p>
+    <p>Kapalens has no account or ads. Photos you edit stay on this device. Location is never written into exports.</p>
+    <p>kapalens.com uses Google Tag Manager to measure page visits. Edited photos are not included.</p>
+    <p>Superhero cartoon is the only feature that may send a photo off this device. Your photo stays in this browser unless you choose Generate with AI. Then Kapalens sends a crop of the face and the picture on screen over HTTPS to a free public AI model hosted on Hugging Face.</p>
     <p>Document scanning and its clean-up modes also stay in this browser. Kapalens does not upload scanned pages.</p>
     <p>Drafts stay in this browser until you remove them. Saved pictures download to your device.</p>
     <p><a href="/privacy.html">Read the public privacy policy</a></p>
