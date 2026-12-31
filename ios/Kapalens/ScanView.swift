@@ -1,3 +1,4 @@
+import Photos
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -98,7 +99,7 @@ struct ScanView: View {
         .alert(statusMessage ?? "", isPresented: Binding(get: { statusMessage != nil }, set: { if !$0 { statusMessage = nil } })) {
             Button("OK", role: .cancel) {}
         }
-        .task(id: "\(selected)-\(pages.count)-\(currentPage?.turns ?? 0)-\(effectiveMode.rawValue)") {
+        .task(id: "\(currentPage?.id.uuidString ?? "none")-\(currentPage?.turns ?? 0)-\(effectiveMode.rawValue)") {
             await refreshPreview()
         }
     }
@@ -260,6 +261,7 @@ struct ScanView: View {
         let img = await Task.detached(priority: .userInitiated) {
             renderScanUIImage(page.image, turns: page.turns, mode: mode, maxSide: 1200)
         }.value
+        guard !Task.isCancelled else { return }
         preview = img
     }
 
@@ -267,7 +269,8 @@ struct ScanView: View {
         busy = true
         defer { busy = false }
         guard let data = try? await item.loadTransferable(type: Data.self),
-              let ui = UIImage(data: data) else { return }
+              let picked = UIImage(data: data) else { return }
+        let ui = normalizedImage(picked)
         let quad = await Task.detached { detectVisionQuad(ui) }.value
         pendingCrop = (ui, quad)
     }
@@ -286,9 +289,13 @@ struct ScanView: View {
             }
             guard !pdfPages.isEmpty else { return nil }
             let data = PdfWriter.build(pages: pdfPages)
-            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("kapalens-scan.pdf")
-            try? data.write(to: tmp)
-            return tmp
+            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("kapalens-scan-\(UUID().uuidString).pdf")
+            do {
+                try data.write(to: tmp, options: .atomic)
+                return tmp
+            } catch {
+                return nil
+            }
         }.value
         if let url { shareUrl = url } else { statusMessage = "Could not build PDF." }
     }
@@ -303,10 +310,50 @@ struct ScanView: View {
                 renderScanUIImage(p.image, turns: p.turns, mode: p.modeOverride ?? defMode, maxSide: nil)
             }
         }.value
-        for img in images {
-            UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
+        guard !images.isEmpty else {
+            statusMessage = "Could not prepare the scanned images."
+            return
         }
-        statusMessage = images.count == 1 ? "Saved JPEG to Photos." : "Saved \(images.count) JPEGs to Photos."
+
+        let authorization = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard authorization == .authorized || authorization == .limited else {
+            statusMessage = "Photos permission is needed to save JPEGs."
+            return
+        }
+
+        var saved = 0
+        for img in images {
+            do {
+                try await saveToPhotoLibrary(img)
+                saved += 1
+            } catch {
+                // Keep trying the remaining pages and report the actual saved count below.
+            }
+        }
+
+        if saved == images.count {
+            statusMessage = saved == 1 ? "Saved JPEG to Photos." : "Saved \(saved) JPEGs to Photos."
+        } else if saved > 0 {
+            statusMessage = "Saved \(saved) of \(images.count) JPEGs to Photos."
+        } else {
+            statusMessage = "Could not save the scanned images."
+        }
+    }
+
+    private func saveToPhotoLibrary(_ image: UIImage) async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            PHPhotoLibrary.shared().performChanges({
+                PHAssetChangeRequest.creationRequestForAsset(from: image)
+            }) { success, error in
+                if success {
+                    continuation.resume()
+                } else if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(throwing: NSError(domain: "Kapalens.ScanSave", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not save image."]))
+                }
+            }
+        }
     }
 }
 
@@ -408,6 +455,8 @@ private struct CornerAdjustView: View {
                     cornerHandle(pt: $quad.br, ox: ox, oy: oy, w: fitted.width, h: fitted.height)
                     cornerHandle(pt: $quad.bl, ox: ox, oy: oy, w: fitted.width, h: fitted.height)
                 }
+                .frame(width: geo.size.width, height: geo.size.height)
+                .coordinateSpace(name: "scanCrop")
             }
             .padding(12)
         }
@@ -418,15 +467,30 @@ private struct CornerAdjustView: View {
             .fill(Palette.safelight)
             .frame(width: 24, height: 24)
             .overlay(Circle().stroke(Palette.bench, lineWidth: 2))
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
             .position(x: ox + pt.wrappedValue.x * w, y: oy + pt.wrappedValue.y * h)
             .gesture(
-                DragGesture()
+                DragGesture(coordinateSpace: .named("scanCrop"))
                     .onChanged { val in
                         let nx = min(1, max(0, (val.location.x - ox) / max(1, w)))
                         let ny = min(1, max(0, (val.location.y - oy) / max(1, h)))
                         pt.wrappedValue = ScanPoint(x: nx, y: ny)
                     }
             )
+            .accessibilityLabel("Document corner")
+            .accessibilityValue("\(Int(pt.wrappedValue.x * 100)), \(Int(pt.wrappedValue.y * 100))")
+    }
+}
+
+private func normalizedImage(_ image: UIImage) -> UIImage {
+    guard image.imageOrientation != .up else { return image }
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = image.scale
+    format.opaque = true
+    let renderer = UIGraphicsImageRenderer(size: image.size, format: format)
+    return renderer.image { _ in
+        image.draw(in: CGRect(origin: .zero, size: image.size))
     }
 }
 

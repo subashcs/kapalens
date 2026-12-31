@@ -257,7 +257,7 @@
 				INFOPLIST_FILE = Kapalens/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Kapalens;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Kapalens uses the camera so you can take a photo to edit.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Kapalens uses the camera so you can take a photo to edit or scan a document.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Kapalens saves the finished picture to your photo library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Kapalens reads the photos you choose so you can grade them on this device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -286,7 +286,7 @@
 				INFOPLIST_FILE = Kapalens/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Kapalens;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Kapalens uses the camera so you can take a photo to edit.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Kapalens uses the camera so you can take a photo to edit or scan a document.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Kapalens saves the finished picture to your photo library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Kapalens reads the photos you choose so you can grade them on this device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

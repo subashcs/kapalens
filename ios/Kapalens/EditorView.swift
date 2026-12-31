@@ -695,6 +695,8 @@ struct PrivacyView: View {
                     .foregroundStyle(Palette.dim)
                 Text("Superhero cartoon is the only network feature. If you start it, Kapalens may send that one photo over HTTPS to free public cartoon models. If those models are busy, Kapalens draws the look on this device.")
                     .foregroundStyle(Palette.dim)
+                Text("Document scanning uses Apple's on-device VisionKit and Vision frameworks. Scanned pages stay on this device until you save or share an export.")
+                    .foregroundStyle(Palette.dim)
                 Text("Drafts stay in the app until you remove them.")
                     .foregroundStyle(Palette.dim)
             }

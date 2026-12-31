@@ -49,7 +49,7 @@ fun PrivacyScreen(close: () -> Unit) {
 
 private val PRIVACY = listOf(
     "Who we are" to
-        "Kapalens is a photo editor for Android. Colour grading, filters, crop, text, and local adjustments run on this phone. There is no Kapalens account, and the app has no ads or analytics.",
+        "Kapalens is a photo editor for Android. Colour grading, filters, crop, text, and local adjustments run on this phone. There is no Kapalens account, and Kapalens itself has no ads or analytics.",
     "Photos you edit" to
         "When you choose or take a photo, Kapalens keeps a private copy on this phone so you can edit it. Drafts stay on the phone. Saved pictures go to your gallery only when you tap Save. Sharing uses the Android share sheet you pick. Kapalens does not upload those editing photos to a Kapalens server.",
     "Camera details" to
@@ -57,11 +57,11 @@ private val PRIVACY = listOf(
     "Superhero cartoon" to
         "If you use Superhero cartoon, Kapalens sends that one photo over HTTPS to free public cartoon models hosted on Hugging Face Spaces. Those services receive the photo so they can return a cartoon. Kapalens does not keep a copy on a Kapalens server. If the models are busy or offline, Kapalens draws the look on this phone and does not need the network for that fallback. You can cancel, discard the result, or skip this feature and still edit photos.",
     "Document scanner" to
-        "On Android, Scan document uses Google ML Kit Document Scanner via Google Play services. Scanned pages stay on this phone, but Google Play services may download the scanner module on first use and collect usage and performance diagnostics for Google. Clean-up modes and PDF/JPEG export run on this phone.",
+        "On Android, Scan document uses Google ML Kit Document Scanner via Google Play services. Google Play services downloads the scanner models, logic, and interface on first use and may collect device and app information, device or per-installation identifiers, performance metrics, event types, and error codes for Google diagnostics and usage analytics. Scanned images and document content are not collected by ML Kit. Kapalens clean-up modes and PDF/JPEG export run on this phone.",
     "What we do not collect" to
         "Kapalens does not ask for your name, email, contacts, precise location, or advertising ID. It does not sell photos or other personal data.",
     "Network" to
-        "The app uses the internet only when you start Superhero cartoon and a free public model is tried. Other editing stays on the phone.",
+        "Network access is used when you start Superhero cartoon and a free public model is tried. On Android, Google Play services may also download the ML Kit scanner and send diagnostics when you use Scan document. Other editing stays on the phone.",
     "Your choices" to
         "You can remove a draft from Home, discard a cartoon, turn camera details off in Settings, and uninstall the app to delete the private copies Kapalens stored. Photos already saved to your gallery stay until you delete them there.",
     "Children" to

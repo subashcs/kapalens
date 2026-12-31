@@ -23,7 +23,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Kapalens uses the camera so you can take a photo to edit.</string>
+	<string>Kapalens uses the camera so you can take a photo to edit or scan a document.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Kapalens saves the finished picture to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

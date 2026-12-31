@@ -9,7 +9,7 @@ Owner approval is required before any of this copy or these assets are uploaded.
 | Title | Kapalens |
 | Short description | Filters, colour and AI effects for professional photographers and passerby. |
 | Category | Photography |
-| Tags | photo editor, colour grading, filters |
+| Tags | photo editor, colour grading, filters, document scanner |
 | Contact | Owner fills the Play Console email and website |
 | Privacy policy URL | Host `docs/privacy-policy.html` at a public HTTPS page, for example `https://kapalens.com/privacy` |
 
@@ -27,6 +27,8 @@ Adjust exposure, contrast, highlights, shadows, warmth, tint, saturation, fade, 
 
 Crop with freeform or locked ratios, then rotate or flip. Add text, double exposure, and subtle optical effects.
 
+Scan document captures up to 30 pages with automatic edge detection, manual corner adjustment, rotation and reordering, and Original, Colour, Greyscale, and Black & white clean-up. Export one multi-page PDF or individual JPEGs. On Android, Scan document uses Google ML Kit Document Scanner through Google Play services; scanned pages stay on the phone, while Play services may download the scanner and collect the diagnostics described in the privacy policy.
+
 Edits stay non-destructive. Drafts save on the phone. Save writes the full-resolution picture to your gallery.
 
 Colour grading stays on the phone. There is no account, ad, or subscription. Superhero cartoon can send one chosen photo to a free public model, then draws the look on the phone if that model is busy.
@@ -37,15 +39,16 @@ These answers match the current app. Owner must confirm them in Play Console.
 
 | Question | Answer |
 |---|---|
-| Collects or shares user data | Yes, only if the user starts Superhero cartoon |
-| Photos | Collected and shared with Hugging Face Spaces / the public model hosts, optional, for app functionality |
-| Other editing photos | Processed on the phone only |
+| Collects or shares user data | Yes, only if the user starts Superhero cartoon or uses Scan document on Android |
+| Photos | Cartoon photo is collected and shared with Hugging Face Spaces / the public model hosts, optional, for app functionality. Scanned pages are not collected by ML Kit |
+| ML Kit diagnostics (Android Scan document only) | Google Play services / ML Kit may collect device and app information, device or per-installation identifiers, performance metrics, event types, and error codes for Google diagnostics and usage analytics. Owner confirms the exact Play Console categories and purposes |
+| Other editing and scanned photos | Processed on the phone only |
 | Location | Not collected |
-| Personal info, contacts, financial, health, messages, audio, files, calendar, contacts | Not collected |
-| Device or other IDs | Not collected |
+| Personal info, contacts, financial, health, messages, audio, files, calendar, contacts | Not collected by Kapalens |
+| Device or other IDs | Not collected by Kapalens itself; Google Play services / ML Kit may collect device or per-installation identifiers for diagnostics when Android Scan document is used |
 | Ads | No |
 | Encrypted in transit | Yes, HTTPS |
-| Users can request deletion | Drafts and private copies can be removed in the app or by uninstalling. Kapalens has no account and no Kapalens server copy |
+| Users can request deletion | Drafts, private copies, and unsaved scans can be removed in the app or by uninstalling. Kapalens has no account and no Kapalens server copy |
 | Account creation | No |
 
 On-device photo access through the Android photo picker is not declared as collection.
