@@ -1,6 +1,7 @@
 import "./style.css";
 import { analyze } from "./engine/analyzer.ts";
 import { bindHero, heroClick, heroInput, heroPage, openHero } from "./heroScreen.ts";
+import { openScanner, paintScan, scanClick, scanPointerDown, scanPointerMove, scanPointerUp, scanView } from "./scanScreen.ts";
 import {
   ADJ, BANDS, BLENDS, CHANNELS, EFFECTS, FILTERS, emptyAdjust, emptyLook, type AdjId, type Look,
 } from "./engine/look.ts";
@@ -15,7 +16,7 @@ import { curveLut, packRgba, unpackRgba } from "./engine/photoEngine.ts";
 import { sampleScene } from "./engine/sampleScene.ts";
 import { clearDraft, loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from "./store.ts";
 
-type Screen = "home" | "editor" | "privacy" | "cartoon";
+type Screen = "home" | "editor" | "privacy" | "cartoon" | "scan";
 type Tool = "filters" | "adjust" | "local" | "crop" | "effects" | "text" | "hsl" | "curves" | "double";
 type Dialog = {
   title: string;
@@ -88,6 +89,7 @@ const icons = {
   close: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
   photos: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7 15 3-3 3 3 2-2 3 3" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
   camera: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-2h4l2 2h4v11H4z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
+  scan: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M6 12h12" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
   spark: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
 };
 
@@ -297,6 +299,7 @@ function home() {
     <div class="actions">
       <button class="btn ${draft ? "" : "primary"}" data-act="choose">${icons.photos}${draft ? "Choose other photos" : "Choose photos"}</button>
       <button class="btn" data-act="camera">${icons.camera}Take a photo</button>
+      <button class="btn" data-act="scan">${icons.scan}Scan document</button>
       <button class="btn cartoon" data-act="cartoon">${icons.spark}Superhero cartoon</button>
       <div class="quiet-row">
         <a class="btn quiet" href="/guide.html">Guide</a>
@@ -788,10 +791,21 @@ function render() {
   if (screen === "home") app.innerHTML = home();
   else if (screen === "privacy") app.innerHTML = privacy();
   else if (screen === "cartoon") app.innerHTML = heroPage();
+  else if (screen === "scan") app.innerHTML = scanView();
   else app.innerHTML = editor();
   app.insertAdjacentHTML("beforeend", overlays());
   if (screen === "home") fillContact();
   if (screen === "cartoon") bindHero();
+  if (screen === "scan") {
+    paintScan();
+    const cropCanvas = document.querySelector<HTMLCanvasElement>("#scan-crop-canvas");
+    if (cropCanvas) {
+      cropCanvas.onpointerdown = (e) => { scanPointerDown(e); };
+      cropCanvas.onpointermove = (e) => { scanPointerMove(e); };
+      cropCanvas.onpointerup = () => { scanPointerUp(); };
+      cropCanvas.onpointercancel = () => { scanPointerUp(); };
+    }
+  }
   if (screen === "editor") {
     drawStage();
     bindStage();
@@ -817,6 +831,7 @@ app.addEventListener("click", async (e) => {
   const t = raw.closest("button, input, [data-photo]") as HTMLElement | null;
   if (!t) return;
   if (screen === "cartoon" && heroClick(t)) return;
+  if (screen === "scan" && scanClick(t)) return;
   const act = t.dataset.act;
   if (t.dataset.photo) { index = Number(t.dataset.photo); render(); return; }
   if (t.dataset.tool) { tool = t.dataset.tool as Tool; render(); return; }
@@ -859,6 +874,20 @@ app.addEventListener("click", async (e) => {
     const start = () => pick(false, true);
     if (hasDraft()) ask({ title: "Start with a new photo?", body: "It replaces the photos you're working on. Saved pictures are kept.", confirm: "Start new", cancel: "Cancel", act: "camera" }, start);
     else start();
+    return;
+  }
+  if (act === "scan") {
+    openScanner({
+      decode: decodeFile,
+      paint,
+      render,
+      busy: (label) => { busy = label; render(); },
+      toast: toastMsg,
+      ask: (title, body, confirm, then) => ask({ title, body, confirm, cancel: "Cancel", act: "scan" }, then),
+      close: () => { screen = "home"; render(); },
+    });
+    screen = "scan";
+    render();
     return;
   }
   if (act === "cartoon") {

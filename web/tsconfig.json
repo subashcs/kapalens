@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true
   },
   "include": ["src"],
-  "exclude": ["src/engine/engine.test.ts"]
+  "exclude": ["src/engine/engine.test.ts", "src/engine/scan.test.ts"]
 }

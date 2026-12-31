@@ -628,6 +628,62 @@ img, canvas { max-width: 100%; }
   z-index: 9;
 }
 
+.scanner {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  height: 100dvh;
+  background: var(--bench);
+  color: var(--chalk);
+}
+.scan-title {
+  font-size: 15px;
+  font-weight: 500;
+  padding-inline: 8px;
+}
+.scan-stage {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+.scan-stage canvas {
+  max-width: 100%;
+  max-height: 100%;
+  touch-action: none;
+}
+.scan-empty {
+  display: grid;
+  place-content: center;
+  gap: 20px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 24px;
+  text-align: center;
+}
+.scan-hint {
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 10px 16px 16px;
+}
+.scan-bar {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--tray);
+  border-top: 1px solid var(--edge);
+}
+.scan-modes, .scan-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.scan-film {
+  background: var(--tray);
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
