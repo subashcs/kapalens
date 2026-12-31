@@ -8,7 +8,7 @@ The shared product spec is in [docs/PRODUCT.md](docs/PRODUCT.md). Android lives 
 
 ## Core Principles
 
-1. **Lightweight & offline-first**: No accounts, ads, analytics, or runtime permissions. Colour grading stays on the device. Superhero cartoon may use the network to try free public models, then falls back on the device. Do not add other network use or external SDKs without explicit owner approval.
+1. **Lightweight & offline-first**: No accounts or ads. Colour grading stays on the device. Superhero cartoon may use the network to try free public models, then falls back on the device. On Android, Scan document uses the approved Google ML Kit Document Scanner SDK (`play-services-mlkit-document-scanner`). Do not add other network use or external SDKs without explicit owner approval.
 2. **Preview equals export**: Preview and full-resolution export must always run through the same rendering pipeline. Never introduce a second drawing/grading path. Never lower a photo's resolution on import, save or share; only previews and thumbnails may be reduced.
 3. **Pure image engine**: Keep grading math free of UI framework imports so it stays testable. Android’s reference engine is `android/app/src/main/java/com/kapalens/app/engine/`.
 4. **Non-destructive editing**: All edits live in the document (`Framing`, `Look`, overlay, texts, masks). Framing, text, and mask coordinates are normalized fractions (`0..1`), never raw pixels.

@@ -18,7 +18,7 @@ Kapalens is a photo editor for professional colour grading. It stays local, quie
 
 ## Home
 
-One screen: mark, wordmark, contact sheet or draft photos, Choose photos, Take a photo, Superhero cartoon, Privacy. On the web, Home also links to Guide.
+One screen: mark, wordmark, contact sheet or draft photos, Choose photos, Take a photo, Scan document, Superhero cartoon, Privacy. On the web, Home also links to Guide.
 
 While a draft is open, Continue editing sits on the photos and Remove clears them.
 
@@ -64,9 +64,17 @@ The web app is trying a replacement. Android and iOS keep the flow above until i
 3. Generate with AI is optional. After consent it sends the on-device result and a face crop to a free public model. On failure the on-device result stays.
 4. Save writes the result at the artwork's size.
 
+## Document scanner
+
+Standalone flow launched from Home (does not touch the open grading draft). Up to 30 pages per scan, with reorder, rotate, delete, and four on-device clean-up modes (Original, Colour, Greyscale, Black & white) applied through one shared preview/export path. Exports as a single multi-page PDF or individual JPEGs at full resolution, with location never included.
+
+- **Android:** Google ML Kit Document Scanner (`SCANNER_MODE_BASE`) for live capture, edge detection, and gallery import.
+- **iOS:** Apple VisionKit for live capture, plus PhotosPicker + Apple Vision edge detection and corner handles for existing photos.
+- **Web:** Camera or file import with on-device edge detection, corner handles, and perspective warp.
+
 ## Privacy
 
-No accounts, ads, or analytics. Editing photos stay on the device. Location is never written into exports. Superhero cartoon is the only network feature.
+No accounts or ads. Colour grading stays on the device. Location is never written into exports. Superhero cartoon may upload one photo to public models; on Android, Scan document uses Google ML Kit via Play services (on-demand module download and Google diagnostics; scanned pages stay on the device).
 
 ## Visual identity
 

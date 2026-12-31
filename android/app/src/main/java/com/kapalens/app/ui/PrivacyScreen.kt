@@ -35,7 +35,7 @@ fun PrivacyScreen(close: () -> Unit) {
         ) {
             Text("Privacy", color = Chalk, fontSize = 28.sp, fontWeight = FontWeight.Light)
             Spacer(Modifier.height(8.dp))
-            Text("Last updated 27 December 2026", color = Dim, fontSize = 14.sp)
+            Text("Last updated 31 December 2026", color = Dim, fontSize = 14.sp)
             Spacer(Modifier.height(20.dp))
             PRIVACY.forEach { (title, body) ->
                 Text(title, color = Chalk, fontSize = 16.sp, fontWeight = FontWeight.Medium)
@@ -56,6 +56,8 @@ private val PRIVACY = listOf(
         "If Keep camera details is on, Save can copy the date, camera, lens, exposure, author, and copyright into the finished picture. Location is never included.",
     "Superhero cartoon" to
         "If you use Superhero cartoon, Kapalens sends that one photo over HTTPS to free public cartoon models hosted on Hugging Face Spaces. Those services receive the photo so they can return a cartoon. Kapalens does not keep a copy on a Kapalens server. If the models are busy or offline, Kapalens draws the look on this phone and does not need the network for that fallback. You can cancel, discard the result, or skip this feature and still edit photos.",
+    "Document scanner" to
+        "On Android, Scan document uses Google ML Kit Document Scanner via Google Play services. Scanned pages stay on this phone, but Google Play services may download the scanner module on first use and collect usage and performance diagnostics for Google. Clean-up modes and PDF/JPEG export run on this phone.",
     "What we do not collect" to
         "Kapalens does not ask for your name, email, contacts, precise location, or advertising ID. It does not sell photos or other personal data.",
     "Network" to
