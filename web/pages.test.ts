@@ -84,7 +84,7 @@ test("public privacy page matches web privacy facts", () => {
 
 test("editor shell exposes GEO tags and a static summary", () => {
   const html = read("index.html");
-  assert.match(html, /<title>Kapalens — Filters, colour and AI effects for professional photographers and passerby<\/title>/);
+  assert.match(html, /<title>Kapalens — Photo Filter, Document Scanner, Superhero Cartoon and more<\/title>/);
   assert.ok(node("index.html", "SoftwareApplication").featureList.length > 0);
   node("index.html", "WebSite");
   node("index.html", "Organization");

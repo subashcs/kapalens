@@ -7,7 +7,7 @@ Owner approval is required before any of this copy or these assets are uploaded.
 | Field | Draft |
 |---|---|
 | Title | Kapalens |
-| Short description | Filters, colour and AI effects for professional photographers and passerby. |
+| Short description | Photo Filter, Document Scanner, Superhero Cartoon and more. |
 | Category | Photography |
 | Tags | photo editor, colour grading, filters, document scanner |
 | Contact | Owner fills the Play Console email and website |
@@ -15,7 +15,7 @@ Owner approval is required before any of this copy or these assets are uploaded.
 
 ### Full description
 
-Filters, colour and AI effects for professional photographers and passerby.
+Photo Filter, Document Scanner, Superhero Cartoon and more.
 
 Kapalens is a photo editor for colour grading, film-inspired filters, crop, and tonal control.
 

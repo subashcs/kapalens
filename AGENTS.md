@@ -2,7 +2,7 @@
 
 ## Product Purpose
 
-**Kapalens** — Filters, colour and AI effects for professional photographers and passerby. It is a lightweight, offline-first photo editor for intelligent colour grading, built for professional photographers. It focuses on fast, predictable colour grading, film-inspired filters, cropping, and essential tonal controls — without bloat, accounts, cloud uploads, or subscriptions.
+**Kapalens** — Photo Filter, Document Scanner, Superhero Cartoon and more. It is a lightweight, offline-first photo editor for intelligent colour grading, built for professional photographers. It focuses on fast, predictable colour grading, film-inspired filters, cropping, and essential tonal controls — without bloat, accounts, cloud uploads, or subscriptions.
 
 The shared product spec is in [docs/PRODUCT.md](docs/PRODUCT.md). Android lives in `android/`, the browser app in `web/`, and the iOS app in `ios/`.
 

@@ -293,7 +293,7 @@ function home() {
     <header class="home-header">
       <div class="mark">${mark}<h1 class="wordmark">Kapalens</h1></div>
       <div class="safelight-rule" aria-hidden="true"></div>
-      <p class="lede">Filters, colour and AI effects for professional photographers and passerby.</p>
+      <p class="lede">Photo Filter, Document Scanner, Superhero Cartoon and more.</p>
     </header>
     ${sheet}
     <div class="actions">

@@ -319,7 +319,7 @@ private fun HomeHeader(modifier: Modifier = Modifier) {
         }
         Box(Modifier.padding(top = 8.dp).width(36.dp).height(3.dp).background(Safelight))
         Text(
-            "Filters, colour and AI effects for professional photographers and passerby.",
+            "Photo Filter, Document Scanner, Superhero Cartoon and more.",
             Modifier.padding(top = 10.dp), color = Dim, fontSize = 16.sp, lineHeight = 22.sp,
         )
     }

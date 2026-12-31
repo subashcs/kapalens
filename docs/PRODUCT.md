@@ -2,7 +2,7 @@
 
 _Shared by the Android, web, and iOS apps. Last updated 27 December 2026._
 
-Filters, colour and AI effects for professional photographers and passerby.
+Photo Filter, Document Scanner, Superhero Cartoon and more.
 
 Kapalens is a photo editor for professional colour grading. It stays local, quiet, and non-destructive.
 
