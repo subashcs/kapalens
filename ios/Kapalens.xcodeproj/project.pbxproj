@@ -26,6 +26,9 @@
 		A10000000000000000000011 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* Assets.xcassets */; };
 		A10000000000000000000012 /* PhotoCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* PhotoCanvas.swift */; };
 		A10000000000000000000013 /* Icons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* Icons.swift */; };
+		A10000000000000000000014 /* ScanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* ScanView.swift */; };
+		A10000000000000000000015 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* ScanEngine.swift */; };
+		A10000000000000000000016 /* PdfWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* PdfWriter.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -49,6 +52,9 @@
 		A20000000000000000000012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20000000000000000000014 /* PhotoCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoCanvas.swift; sourceTree = "<group>"; };
 		A20000000000000000000015 /* Icons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Icons.swift; sourceTree = "<group>"; };
+		A20000000000000000000016 /* ScanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanView.swift; sourceTree = "<group>"; };
+		A20000000000000000000017 /* ScanEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanEngine.swift; sourceTree = "<group>"; };
+		A20000000000000000000018 /* PdfWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PdfWriter.swift; sourceTree = "<group>"; };
 		A20000000000000000000013 /* Kapalens.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kapalens.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -79,6 +85,7 @@
 				A20000000000000000000015 /* Icons.swift */,
 				A20000000000000000000003 /* EditorModel.swift */,
 				A20000000000000000000004 /* HomeView.swift */,
+				A20000000000000000000016 /* ScanView.swift */,
 				A20000000000000000000005 /* EditorView.swift */,
 				A20000000000000000000014 /* PhotoCanvas.swift */,
 				A20000000000000000000006 /* Store.swift */,
@@ -102,6 +109,8 @@
 				A2000000000000000000000E /* Doc.swift */,
 				A2000000000000000000000F /* Renderer.swift */,
 				A20000000000000000000010 /* SampleScene.swift */,
+				A20000000000000000000017 /* ScanEngine.swift */,
+				A20000000000000000000018 /* PdfWriter.swift */,
 			);
 			path = Engine;
 			sourceTree = "<group>";
@@ -196,6 +205,9 @@
 				A1000000000000000000000E /* Doc.swift in Sources */,
 				A1000000000000000000000F /* Renderer.swift in Sources */,
 				A10000000000000000000010 /* SampleScene.swift in Sources */,
+				A10000000000000000000014 /* ScanView.swift in Sources */,
+				A10000000000000000000015 /* ScanEngine.swift in Sources */,
+				A10000000000000000000016 /* PdfWriter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

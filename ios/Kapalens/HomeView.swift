@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var confirmRemove = false
     @State private var pending: (() -> Void)?
     @State private var showCamera = false
+    @State private var showScanner = false
     @State private var showLibrary = false
     @State private var showCartoonPick = false
 
@@ -50,6 +51,9 @@ struct HomeView: View {
             CameraPicker { image in
                 if let image { model.open(images: [image], replace: true) }
             }
+        }
+        .fullScreenCover(isPresented: $showScanner) {
+            ScanView { showScanner = false }
         }
         .alert("Superhero cartoon", isPresented: $confirmCartoon) {
             Button("Choose one photo") { showCartoonPick = true }
@@ -104,6 +108,10 @@ struct HomeView: View {
             }
             Button { start { showCamera = true } } label: {
                 ActionLabel(icon: .camera, title: "Take a photo")
+            }
+            .buttonStyle(QuietButton())
+            Button { showScanner = true } label: {
+                ActionLabel(icon: .library, title: "Scan document")
             }
             .buttonStyle(QuietButton())
             Button { confirmCartoon = true } label: {
