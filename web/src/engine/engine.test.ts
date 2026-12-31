@@ -109,13 +109,19 @@ test("turning the photo swaps size and keeps pixels", () => {
 test("hero composite changes only the face opening", () => {
   const art = { width: 192, height: 256, pixels: sampleScene(192, 256) };
   const photo = { width: 200, height: 200, pixels: sampleScene(200, 200) };
-  for (const pose of HEROES[0].poses) {
-    const out = composeHero(art, photo, pose, defaultFit());
-    const at = (x: number, y: number) => Math.floor(y * 256) * 192 + Math.floor(x * 192);
-    assert.equal(out.length, art.pixels.length);
-    assert.notEqual(out[at(pose.face.x, pose.face.y + 0.02)], art.pixels[at(pose.face.x, pose.face.y + 0.02)]);
-    assert.equal(out[at(0.5, 0.8)], art.pixels[at(0.5, 0.8)]);
-    assert.equal(out[0], art.pixels[0]);
+  assert.equal(HEROES.length, 23);
+  assert.equal(new Set(HEROES.map((h) => h.id)).size, 23);
+  for (const hero of HEROES) {
+    assert.ok(hero.poses.length >= 1, hero.id);
+    for (const pose of hero.poses) {
+      const out = composeHero(art, photo, pose, defaultFit());
+      const at = (x: number, y: number) => Math.floor(y * 256) * 192 + Math.floor(x * 192);
+      assert.equal(out.length, art.pixels.length);
+      assert.notEqual(out[at(pose.face.x, pose.face.y + 0.02)], art.pixels[at(pose.face.x, pose.face.y + 0.02)], `${hero.id} ${pose.id}`);
+      assert.equal(out[at(0.5, 0.8)], art.pixels[at(0.5, 0.8)]);
+      assert.equal(out[0], art.pixels[0]);
+      assert.ok(pose.opening.length >= 8, `${hero.id} opening`);
+    }
   }
 });
 

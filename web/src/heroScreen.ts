@@ -83,14 +83,19 @@ async function findFace(c: HTMLCanvasElement): Promise<FaceFit | null> {
   }
 }
 
+async function loadArt(paths: string[]) {
+  await Promise.all(paths.filter((p) => !art.has(p)).map(async (p) => {
+    const r = await fetch(p);
+    if (!r.ok) throw new Error("Missing artwork");
+    art.set(p, await host.decode(await r.blob()));
+  }));
+}
+
 export async function openHero(file: Blob, h: Host) {
   host = h;
   const full = await host.decode(file);
-  await Promise.all(HEROES.flatMap((hero) => hero.poses).filter((p) => !art.has(p.art)).map(async (p) => {
-    const r = await fetch(p.art);
-    if (!r.ok) throw new Error("Missing artwork");
-    art.set(p.art, await host.decode(await r.blob()));
-  }));
+  await loadArt(HEROES[0].poses.map((p) => p.art));
+  void loadArt(HEROES.slice(1).flatMap((hero) => hero.poses.map((p) => p.art))).catch(() => {});
   // The face only ever fills a small part of the artwork, so a working copy is plenty.
   const c = scaled(toCanvas(full), 0, 0, full.width, full.height, 1600);
   const data = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
@@ -120,9 +125,9 @@ export function heroPage() {
       <p class="hint">Tap your face or drag the frame. Put your eyes on the line and your chin near the bottom.</p>
       ${controls(s, true)}
       <div class="row"><button class="btn" data-hero="reset">Reset</button><button class="btn primary grow" data-hero="fitted">Done</button></div>`
-    : `${HEROES.length > 1 ? "" : `<h2>${s.hero.name}</h2>`}<div class="hero-picks">
-        ${HEROES.length > 1 ? `<div class="thumbs" role="group" aria-label="Hero">${HEROES.map((h) => `<button class="thumb ${h === s.hero ? "on" : ""}" data-hero-pick="${h.id}" aria-pressed="${h === s.hero}"><img alt="" src="${h.poses[0].art}">${h.name}</button>`).join("")}</div>` : ""}
-        <div class="thumbs" role="group" aria-label="Pose">${s.hero.poses.map((p) => `<button class="thumb ${p === s.pose ? "on" : ""}" data-hero-pose="${p.id}" aria-pressed="${p === s.pose}"><img alt="" src="${p.art}">${p.label}</button>`).join("")}</div>
+    : `<h2>${s.hero.name}</h2><div class="hero-picks">
+        <div class="hero-grid" role="group" aria-label="Hero">${HEROES.map((h) => `<button class="thumb ${h === s.hero ? "on" : ""}" data-hero-pick="${h.id}" aria-pressed="${h === s.hero}" aria-label="${h.name}"><img alt="" src="${h.poses[0].art}">${h.name}</button>`).join("")}</div>
+        ${s.hero.poses.length > 1 ? `<div class="thumbs" role="group" aria-label="Pose">${s.hero.poses.map((p) => `<button class="thumb ${p === s.pose ? "on" : ""}" data-hero-pose="${p.id}" aria-pressed="${p === s.pose}"><img alt="" src="${p.art}">${p.label}</button>`).join("")}</div>` : ""}
       </div>
       ${hasAi ? `<div class="row"><button class="chip ${s.showAi ? "on" : ""}" data-hero="ai" aria-pressed="${s.showAi}">AI version</button><button class="chip ${s.showAi ? "" : "on"}" data-hero="local" aria-pressed="${!s.showAi}">On-device version</button></div>` : ""}
       ${aiOf(s) ? "" : controls(s, false)}
@@ -190,6 +195,7 @@ export function bindHero() {
   const c = document.querySelector<HTMLCanvasElement>("#hero");
   if (!s || !c) return;
   draw();
+  document.querySelector<HTMLElement>("[data-hero-pick].on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   if (aiOf(s) && !s.fitting) return;
   c.classList.add("movable");
   let last: { x: number; y: number; moved: number } | null = null;
@@ -268,10 +274,21 @@ export function heroClick(t: HTMLElement) {
   const { hero: act, heroPick, heroPose } = t.dataset;
   if (!act && !heroPick && !heroPose) return false;
   if (heroPick) {
-    s.hero = HEROES.find((h) => h.id === heroPick) ?? s.hero;
-    s.pose = s.hero.poses.find((p) => p.id === s.pose.id) ?? s.hero.poses[0];
-    s.showAi = true;
-    if (s.failed !== "blocked") { s.note = ""; s.failed = ""; }
+    const next = HEROES.find((h) => h.id === heroPick) ?? s.hero;
+    const apply = () => {
+      s.hero = next;
+      s.pose = next.poses.find((p) => p.id === s.pose.id) ?? next.poses[0];
+      s.showAi = true;
+      if (s.failed !== "blocked") { s.note = ""; s.failed = ""; }
+      host.render();
+      document.querySelector<HTMLElement>(`[data-hero-pick="${heroPick}"]`)?.focus({ preventScroll: true });
+    };
+    if (next.poses.every((p) => art.has(p.art))) apply();
+    else {
+      host.busy("Loading hero…");
+      void loadArt(next.poses.map((p) => p.art)).then(() => { host.busy(null); if (session === s) apply(); }).catch(() => { host.busy(null); });
+    }
+    return true;
   }
   if (heroPose) { s.pose = s.hero.poses.find((p) => p.id === heroPose) ?? s.pose; s.showAi = true;
     if (s.failed !== "blocked") { s.note = ""; s.failed = ""; } }

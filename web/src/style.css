@@ -573,11 +573,19 @@ img, canvas { max-width: 100%; }
 .hero-note strong { color: var(--chalk); }
 .hero-panel .hero-note .btn { min-height: 36px; padding: 0; color: var(--safelight); }
 .hero-panel { grid-auto-rows: max-content; }
-.hero-picks { display: flex; gap: 12px; overflow-x: auto; }
-.hero-picks .thumbs { flex: 0 0 auto; overflow: visible; }
-.hero-picks .thumbs + .thumbs { border-left: 1px solid var(--edge); padding-left: 12px; }
-.hero-picks .thumb { width: 68px; font-size: 13px; gap: 4px; }
-.hero-picks img { width: 60px; height: 80px; object-fit: cover; display: block; background: var(--edge); }
+.hero-picks { display: grid; gap: 10px; }
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 168px;
+  overflow: auto;
+  padding: 2px;
+}
+.hero-picks .thumbs { overflow-x: auto; }
+.hero-picks .thumb { width: auto; font-size: 12px; gap: 4px; }
+.hero-picks img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; object-position: top center; display: block; background: var(--edge); }
+.hero-picks .thumbs img { width: 60px; height: 80px; }
 .hero-picks .thumb.on img { outline: 3px solid var(--safelight); outline-offset: -3px; }
 @media (min-aspect-ratio: 23/20) and (min-width: 560px) {
   .hero-page {
@@ -586,8 +594,7 @@ img, canvas { max-width: 100%; }
     grid-template-areas: "top top" "stage panel";
   }
   .hero-panel { max-height: none; padding: 16px; gap: 12px; }
-  .hero-picks { flex-direction: column; }
-  .hero-picks .thumbs + .thumbs { border-left: 0; border-top: 1px solid var(--edge); padding: 12px 0 4px; }
+  .hero-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: min(46vh, 420px); }
 }
 
 .busy {
