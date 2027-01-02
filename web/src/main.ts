@@ -2,6 +2,7 @@ import "./style.css";
 import { analyze } from "./engine/analyzer.ts";
 import { bindHero, heroClick, heroInput, heroPage, openHero } from "./heroScreen.ts";
 import { openScanner, paintScan, scanClick, scanPointerDown, scanPointerMove, scanPointerUp, scanView } from "./scanScreen.ts";
+import { openSigner, paintSign, signClick, signInput, signPointerDown, signPointerMove, signPointerUp, signView } from "./signScreen.ts";
 import {
   ADJ, BANDS, BLENDS, CHANNELS, EFFECTS, FILTERS, emptyAdjust, emptyLook, type AdjId, type Look,
 } from "./engine/look.ts";
@@ -16,7 +17,7 @@ import { curveLut, packRgba, unpackRgba } from "./engine/photoEngine.ts";
 import { sampleScene } from "./engine/sampleScene.ts";
 import { clearDraft, loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from "./store.ts";
 
-type Screen = "home" | "editor" | "privacy" | "cartoon" | "scan";
+type Screen = "home" | "editor" | "privacy" | "cartoon" | "scan" | "sign";
 type Tool = "filters" | "adjust" | "local" | "crop" | "effects" | "text" | "hsl" | "curves" | "double";
 type Dialog = {
   title: string;
@@ -297,9 +298,10 @@ function home() {
     </header>
     ${sheet}
     <div class="actions">
-      <button class="btn ${draft ? "" : "primary"}" data-act="choose">${icons.photos}${draft ? "Choose other photos" : "Choose photos"}</button>
+      <button class="btn ${draft ? "" : "primary"}" data-act="choose">${icons.photos}${draft ? "Edit other photos" : "Edit photos"}</button>
       <button class="btn" data-act="camera">${icons.camera}Take a photo</button>
       <button class="btn" data-act="scan">${icons.scan}Scan document</button>
+      <button class="btn" data-act="sign">${icons.scan}Sign PDF</button>
       <button class="btn cartoon" data-act="cartoon">${icons.spark}Superhero cartoon</button>
       <div class="quiet-row">
         <a class="btn quiet" href="/guide.html">Guide</a>
@@ -457,6 +459,7 @@ function privacy() {
     <p>kapalens.com uses Google Tag Manager to measure page visits. Edited photos are not included.</p>
     <p>Superhero cartoon is the only feature that may send a photo off this device. Your photo stays in this browser unless you choose Generate with AI. Then Kapalens sends a crop of the face and the picture on screen over HTTPS to a free public AI model hosted on Hugging Face.</p>
     <p>Document scanning and its clean-up modes also stay in this browser. Kapalens does not upload scanned pages.</p>
+    <p>Sign PDF opens, stamps, and exports entirely in this browser. Signature drawings stay on this device.</p>
     <p>Drafts stay in this browser until you remove them. Saved pictures download to your device.</p>
     <p><a href="/privacy.html">Read the public privacy policy</a></p>
   </div>`;
@@ -794,6 +797,7 @@ function render() {
   else if (screen === "privacy") app.innerHTML = privacy();
   else if (screen === "cartoon") app.innerHTML = heroPage();
   else if (screen === "scan") app.innerHTML = scanView();
+  else if (screen === "sign") app.innerHTML = signView();
   else app.innerHTML = editor();
   app.insertAdjacentHTML("beforeend", overlays());
   if (screen === "home") fillContact();
@@ -806,6 +810,16 @@ function render() {
       cropCanvas.onpointermove = (e) => { scanPointerMove(e); };
       cropCanvas.onpointerup = () => { scanPointerUp(); };
       cropCanvas.onpointercancel = () => { scanPointerUp(); };
+    }
+  }
+  if (screen === "sign") {
+    paintSign();
+    const stage = document.querySelector<HTMLElement>("#sign-page");
+    if (stage) {
+      stage.onpointerdown = (e) => { signPointerDown(e); };
+      stage.onpointermove = (e) => { signPointerMove(e); };
+      stage.onpointerup = () => { signPointerUp(); };
+      stage.onpointercancel = () => { signPointerUp(); };
     }
   }
   if (screen === "editor") {
@@ -834,6 +848,7 @@ app.addEventListener("click", async (e) => {
   if (!t) return;
   if (screen === "cartoon" && heroClick(t)) return;
   if (screen === "scan" && scanClick(t)) return;
+  if (screen === "sign" && signClick(t)) return;
   const act = t.dataset.act;
   if (t.dataset.photo) { index = Number(t.dataset.photo); render(); return; }
   if (t.dataset.tool) { tool = t.dataset.tool as Tool; render(); return; }
@@ -889,6 +904,19 @@ app.addEventListener("click", async (e) => {
       close: () => { screen = "home"; render(); },
     });
     screen = "scan";
+    render();
+    return;
+  }
+  if (act === "sign") {
+    openSigner({
+      paint,
+      render,
+      busy: (label) => { busy = label; render(); },
+      toast: toastMsg,
+      ask: (title, body, confirm, then) => ask({ title, body, confirm, cancel: "Cancel", act: "sign" }, then),
+      close: () => { screen = "home"; render(); },
+    });
+    screen = "sign";
     render();
     return;
   }
@@ -994,6 +1022,7 @@ app.addEventListener("input", async (e) => {
     return;
   }
   if (heroInput(input)) return;
+  if (signInput(input)) return;
   if (input.dataset.draft === "text" && textDraft) { textDraft.value = input.value; return; }
   const key = input.dataset.slide;
   if (!key) return;

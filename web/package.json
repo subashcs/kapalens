@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test src/engine/engine.test.ts src/engine/scan.test.ts pages.test.ts"
+    "test": "node --experimental-strip-types --test src/engine/engine.test.ts src/engine/scan.test.ts src/engine/sign.test.ts pages.test.ts"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^5.4.296"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

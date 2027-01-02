@@ -700,6 +700,81 @@ img, canvas { max-width: 100%; }
   background: var(--tray);
 }
 
+.sign-page {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.sign-page img {
+  display: block;
+  max-width: 100%;
+  max-height: min(70vh, 100%);
+  width: auto;
+  height: auto;
+  background: #fff;
+}
+.sign-overlays {
+  position: absolute;
+  inset: 0;
+}
+.sign-stamp {
+  position: absolute;
+  border: 1px solid var(--edge);
+  background: rgba(255, 255, 255, 0.01);
+  padding: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.sign-stamp.selected {
+  border: 2px solid var(--safelight);
+}
+.sign-name {
+  flex: 1;
+  min-width: 140px;
+  background: var(--bench);
+  color: var(--chalk);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.sign-draw {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: grid;
+  place-items: center;
+  z-index: 20;
+  padding: 16px;
+}
+.sign-draw-card {
+  width: min(560px, 100%);
+  background: var(--tray);
+  border-radius: 10px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+}
+.sign-draw-card h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+.sign-draw-card canvas {
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: 6px;
+  border: 1px solid var(--edge);
+  touch-action: none;
+}
+.sign-draw-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
