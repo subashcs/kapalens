@@ -630,7 +630,13 @@ img, canvas { max-width: 100%; }
 
 .scanner {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "top"
+    "stage"
+    "bar"
+    "film";
   height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -658,6 +664,7 @@ img, canvas { max-width: 100%; }
   touch-action: none;
 }
 .scan-empty {
+  grid-area: stage;
   display: grid;
   place-content: center;
   gap: 20px;
@@ -667,12 +674,14 @@ img, canvas { max-width: 100%; }
   text-align: center;
 }
 .scan-hint {
+  grid-area: bar;
   text-align: center;
   font-size: 13px;
   color: var(--muted);
   padding: 10px 16px 16px;
 }
 .scan-bar {
+  grid-area: bar;
   display: grid;
   gap: 8px;
   padding: 10px 12px;
@@ -687,6 +696,7 @@ img, canvas { max-width: 100%; }
   justify-content: center;
 }
 .scan-film {
+  grid-area: film;
   background: var(--tray);
 }
 
