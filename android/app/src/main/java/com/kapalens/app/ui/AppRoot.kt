@@ -82,14 +82,20 @@ fun AppRoot(vm: EditorViewModel) {
     }
     var showPrivacy by rememberSaveable { mutableStateOf(false) }
     var showScanner by rememberSaveable { mutableStateOf(false) }
+    var showSigner by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Bench)) {
         when {
             !vm.ready -> Unit
             showPrivacy -> PrivacyScreen { showPrivacy = false }
             showScanner -> ScanScreen(onMessage = { vm.message = it }, onClose = { showScanner = false })
+            showSigner -> SignScreen(onMessage = { vm.message = it }, onClose = { showSigner = false })
             vm.cartoon != null -> CartoonScreen(vm)
             vm.editing -> EditorScreen(vm, snackbar) { showPrivacy = true }
-            else -> HomeScreen(vm, scan = { showScanner = true }) { showPrivacy = true }
+            else -> HomeScreen(
+                vm,
+                scan = { showScanner = true },
+                sign = { showSigner = true },
+            ) { showPrivacy = true }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 8.dp))
         vm.busy?.let { label ->
@@ -199,7 +205,7 @@ private fun ContactSheet(modifier: Modifier) {
 }
 
 @Composable
-private fun HomeScreen(vm: EditorViewModel, scan: () -> Unit, privacy: () -> Unit) {
+private fun HomeScreen(vm: EditorViewModel, scan: () -> Unit, sign: () -> Unit, privacy: () -> Unit) {
     var confirmNew by remember { mutableStateOf<(() -> Unit)?>(null) }
     var confirmCartoon by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
@@ -229,14 +235,14 @@ private fun HomeScreen(vm: EditorViewModel, scan: () -> Unit, privacy: () -> Uni
             sheet(Modifier.weight(1f).fillMaxHeight())
             Column(Modifier.width(320.dp).fillMaxHeight(), Arrangement.SpaceBetween) {
                 HomeHeader()
-                HomeActions(vm.hasDraft, choose, cameraTap, scan, cartoon, privacy)
+                HomeActions(vm.hasDraft, choose, cameraTap, scan, sign, cartoon, privacy)
             }
         } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             HomeHeader(Modifier.widthIn(max = 520.dp).fillMaxWidth())
             Spacer(Modifier.height(16.dp))
             sheet(Modifier.weight(1f).widthIn(max = 520.dp).fillMaxWidth())
             Spacer(Modifier.height(16.dp))
-            HomeActions(vm.hasDraft, choose, cameraTap, scan, cartoon, privacy, Modifier.widthIn(max = 520.dp).fillMaxWidth())
+            HomeActions(vm.hasDraft, choose, cameraTap, scan, sign, cartoon, privacy, Modifier.widthIn(max = 520.dp).fillMaxWidth())
         }
     }
     if (confirmRemove) {
@@ -331,6 +337,7 @@ private fun HomeActions(
     choose: () -> Unit,
     camera: () -> Unit,
     scan: () -> Unit,
+    sign: () -> Unit,
     cartoon: () -> Unit,
     privacy: () -> Unit,
     modifier: Modifier = Modifier,
@@ -340,16 +347,19 @@ private fun HomeActions(
         val big = Modifier.fillMaxWidth().heightIn(min = 54.dp)
         if (hasDraft) {
             OutlinedButton(choose, big, shape = shape, border = BorderStroke(1.dp, Edge)) {
-                ActionLabel(painterResource(R.drawable.ic_photo_library), "Choose other photos", color = Chalk)
+                ActionLabel(painterResource(R.drawable.ic_photo_library), "Edit other photos", color = Chalk)
             }
         } else Button(choose, big, shape = shape) {
-            ActionLabel(painterResource(R.drawable.ic_photo_library), "Choose photos", bold = true)
+            ActionLabel(painterResource(R.drawable.ic_photo_library), "Edit photos", bold = true)
         }
         OutlinedButton(camera, big, shape = shape, border = BorderStroke(1.dp, Edge)) {
             ActionLabel(painterResource(R.drawable.ic_photo_camera), "Take a photo", color = Chalk)
         }
         OutlinedButton(scan, big, shape = shape, border = BorderStroke(1.dp, Edge)) {
             ActionLabel(painterResource(R.drawable.ic_photo_library), "Scan document", color = Chalk)
+        }
+        OutlinedButton(sign, big, shape = shape, border = BorderStroke(1.dp, Edge)) {
+            ActionLabel(painterResource(R.drawable.ic_photo_library), "Sign PDF", color = Chalk)
         }
         OutlinedButton(cartoon, big, shape = shape, border = BorderStroke(1.dp, Safelight)) {
             ActionLabel(painterResource(R.drawable.ic_superhero), "Superhero cartoon", color = Safelight)

@@ -29,6 +29,8 @@
 		A10000000000000000000014 /* ScanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* ScanView.swift */; };
 		A10000000000000000000015 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* ScanEngine.swift */; };
 		A10000000000000000000016 /* PdfWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* PdfWriter.swift */; };
+		A10000000000000000000017 /* SignView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* SignView.swift */; };
+		A10000000000000000000018 /* SignEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001A /* SignEngine.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -55,6 +57,8 @@
 		A20000000000000000000016 /* ScanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanView.swift; sourceTree = "<group>"; };
 		A20000000000000000000017 /* ScanEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanEngine.swift; sourceTree = "<group>"; };
 		A20000000000000000000018 /* PdfWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PdfWriter.swift; sourceTree = "<group>"; };
+		A20000000000000000000019 /* SignView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignView.swift; sourceTree = "<group>"; };
+		A2000000000000000000001A /* SignEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignEngine.swift; sourceTree = "<group>"; };
 		A20000000000000000000013 /* Kapalens.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kapalens.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -86,6 +90,7 @@
 				A20000000000000000000003 /* EditorModel.swift */,
 				A20000000000000000000004 /* HomeView.swift */,
 				A20000000000000000000016 /* ScanView.swift */,
+				A20000000000000000000019 /* SignView.swift */,
 				A20000000000000000000005 /* EditorView.swift */,
 				A20000000000000000000014 /* PhotoCanvas.swift */,
 				A20000000000000000000006 /* Store.swift */,
@@ -111,6 +116,7 @@
 				A20000000000000000000010 /* SampleScene.swift */,
 				A20000000000000000000017 /* ScanEngine.swift */,
 				A20000000000000000000018 /* PdfWriter.swift */,
+				A2000000000000000000001A /* SignEngine.swift */,
 			);
 			path = Engine;
 			sourceTree = "<group>";
@@ -208,6 +214,8 @@
 				A10000000000000000000014 /* ScanView.swift in Sources */,
 				A10000000000000000000015 /* ScanEngine.swift in Sources */,
 				A10000000000000000000016 /* PdfWriter.swift in Sources */,
+				A10000000000000000000017 /* SignView.swift in Sources */,
+				A10000000000000000000018 /* SignEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -16,7 +16,8 @@ The same product spec is implemented on three platforms:
 
 ## Features
 
-- **Home** — One screen with the contact sheet or the draft photos, plus Choose photos, Take a photo, and Superhero cartoon. While a draft is open, Continue editing sits on the photos, and Remove clears them.
+- **Home** — One screen with the contact sheet or the draft photos, plus Edit photos, Take a photo, Scan document, Sign PDF, and Superhero cartoon. While a draft is open, Continue editing sits on the photos, and Remove clears them.
+- **Sign PDF** — Open a PDF on the device, draw or reuse a signature stamp, place multiple marks with optional name and date, and export a signed PDF locally.
 - **Superhero cartoon** — One photo becomes a cinematic comic still. Free public models are tried first, then the look is drawn on the device if those models are busy. The result is a preview with Save or Discard. It does not open the editor.
 - **Batch editing** — Choose up to 30 photos, grade the selection together, and move through the batch. Slide the photo to open the next or previous picture.
 - **Curated and intelligent filters** — Everyday, film, moody, retro, and monochrome recipes with adjustable strength and hold-to-compare.

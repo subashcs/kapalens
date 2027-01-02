@@ -11,6 +11,7 @@ struct HomeView: View {
     @State private var pending: (() -> Void)?
     @State private var showCamera = false
     @State private var showScanner = false
+    @State private var showSigner = false
     @State private var showLibrary = false
     @State private var showCartoonPick = false
 
@@ -55,6 +56,9 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $showScanner) {
             ScanView { showScanner = false }
         }
+        .fullScreenCover(isPresented: $showSigner) {
+            SignView { showSigner = false }
+        }
         .alert("Superhero cartoon", isPresented: $confirmCartoon) {
             Button("Choose one photo") { showCartoonPick = true }
             Button("Cancel", role: .cancel) {}
@@ -97,12 +101,12 @@ struct HomeView: View {
         VStack(spacing: 10) {
             if model.hasDraft {
                 Button { start { showLibrary = true } } label: {
-                    ActionLabel(icon: .library, title: "Choose other photos")
+                    ActionLabel(icon: .library, title: "Edit other photos")
                 }
                 .buttonStyle(QuietButton())
             } else {
                 Button { start { showLibrary = true } } label: {
-                    ActionLabel(icon: .library, title: "Choose photos", bold: true)
+                    ActionLabel(icon: .library, title: "Edit photos", bold: true)
                 }
                 .buttonStyle(PrimaryButton())
             }
@@ -112,6 +116,10 @@ struct HomeView: View {
             .buttonStyle(QuietButton())
             Button { showScanner = true } label: {
                 ActionLabel(icon: .library, title: "Scan document")
+            }
+            .buttonStyle(QuietButton())
+            Button { showSigner = true } label: {
+                ActionLabel(icon: .library, title: "Sign PDF")
             }
             .buttonStyle(QuietButton())
             Button { confirmCartoon = true } label: {

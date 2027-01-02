@@ -18,7 +18,7 @@ Kapalens is a photo editor for professional colour grading. It stays local, quie
 
 ## Home
 
-One screen: mark, wordmark, contact sheet or draft photos, Choose photos, Take a photo, Scan document, Superhero cartoon, Privacy. On the web, Home also links to Guide.
+One screen: mark, wordmark, contact sheet or draft photos, Edit photos, Take a photo, Scan document, Sign PDF, Superhero cartoon, Privacy. On the web, Home also links to Guide.
 
 While a draft is open, Continue editing sits on the photos and Remove clears them.
 
@@ -71,6 +71,10 @@ Standalone flow launched from Home (does not touch the open grading draft). Up t
 - **Android:** Google ML Kit Document Scanner (`SCANNER_MODE_BASE`) for live capture, edge detection, and gallery import.
 - **iOS:** Apple VisionKit for live capture, plus PhotosPicker + Apple Vision edge detection and corner handles for existing photos.
 - **Web:** Camera or file import with on-device edge detection, corner handles, and perspective warp.
+
+## Sign PDF
+
+Standalone local flow from Home. Open any PDF, draw or reuse a saved signature stamp, place multiple stamps with optional printed name and date, then export a signed PDF. Preview and flatten export share one composite path. Web and iOS try native PDF stamp injection first and fall back to flatten; Android flattens in v1 (no extra PDF edit SDK). Cryptographic certificate signatures are out of scope.
 
 ## Privacy
 

@@ -1,10 +1,10 @@
 # Kapalens: status and backlog
 
-_Last updated: 27 December 2026. Product overview is in [README.md](../README.md); the shared spec is in [PRODUCT.md](PRODUCT.md); engineering rules are in [AGENTS.md](../AGENTS.md)._
+_Last updated: 2 January 2027. Product overview is in [README.md](../README.md); the shared spec is in [PRODUCT.md](PRODUCT.md); engineering rules are in [AGENTS.md](../AGENTS.md)._
 
 **Kapalens** — Photo Filter, Document Scanner, Superhero Cartoon and more. It is a lightweight, offline-first photo editor for intelligent colour grading. The same product spec is implemented on Android, web, and iOS.
 
-**Where it stands:** Android remains the reference editor and Play release candidate. The Android project now lives in `android/`. Web and iOS apps follow [PRODUCT.md](PRODUCT.md). Signing, a live privacy URL, owner approval, device verification, and publishing remain.
+**Where it stands:** Android remains the reference editor and Play release candidate. The Android project now lives in `android/`. Web and iOS apps follow [PRODUCT.md](PRODUCT.md). Sign PDF is on all three platforms (local visual signing; Android flattens; web/iOS try annotate then flatten). Release signing, a live privacy URL, owner approval, device verification, and publishing remain.
 
 ## Working on this project
 
